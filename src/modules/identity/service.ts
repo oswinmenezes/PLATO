@@ -34,7 +34,7 @@ export async function getViewer(supabase: Client): Promise<Viewer | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("account_type, display_name, role_confirmed_at")
+    .select("account_type, display_name, role_confirmed_at, timezone")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;
@@ -77,6 +77,7 @@ export async function getViewer(supabase: Client): Promise<Viewer | null> {
     userId,
     email: typeof claimsData.claims.email === "string" ? claimsData.claims.email : null,
     displayName: profile.display_name,
+    timezone: profile.timezone,
     accountType,
     roleConfirmed: profile.role_confirmed_at !== null,
     aal,

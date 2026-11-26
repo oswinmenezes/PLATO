@@ -25,6 +25,8 @@ export interface Viewer {
   userId: string;
   email: string | null;
   displayName: string | null;
+  /** IANA timezone for showing and entering times (default Asia/Kolkata). */
+  timezone: string;
   accountType: AccountType;
   /** False for OAuth signups that have not picked a role yet. */
   roleConfirmed: boolean;

@@ -6,6 +6,7 @@ const base: Viewer = {
   userId: "u1",
   email: "u1@example.com",
   displayName: "U One",
+  timezone: "Asia/Kolkata",
   accountType: "student",
   roleConfirmed: true,
   aal: "aal1",

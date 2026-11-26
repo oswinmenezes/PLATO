@@ -179,6 +179,176 @@ export type Database = {
           },
         ]
       }
+      event_registrations: {
+        Row: {
+          cancelled_at: string | null
+          event_id: string
+          id: string
+          registered_at: string
+          status: Database["public"]["Enums"]["registration_status"]
+          student_id: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          event_id: string
+          id?: string
+          registered_at?: string
+          status?: Database["public"]["Enums"]["registration_status"]
+          student_id: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          event_id?: string
+          id?: string
+          registered_at?: string
+          status?: Database["public"]["Enums"]["registration_status"]
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_registrations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_registrations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_results: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          rank: number | null
+          remarks: string | null
+          score: number | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          rank?: number | null
+          remarks?: string | null
+          score?: number | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          rank?: number | null
+          remarks?: string | null
+          score?: number | null
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_results_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_results_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          capacity: number | null
+          created_at: string
+          created_by: string | null
+          description: string
+          domains: string[]
+          ends_at: string
+          id: string
+          join_url: string | null
+          kind: Database["public"]["Enums"]["event_kind"]
+          location: string | null
+          mode: string
+          owner_id: string | null
+          owner_type: Database["public"]["Enums"]["event_owner_type"]
+          recurrence: string | null
+          registered_count: number
+          registration_closes_at: string
+          results_published_at: string | null
+          starts_at: string
+          status: Database["public"]["Enums"]["event_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          capacity?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          domains?: string[]
+          ends_at: string
+          id?: string
+          join_url?: string | null
+          kind?: Database["public"]["Enums"]["event_kind"]
+          location?: string | null
+          mode?: string
+          owner_id?: string | null
+          owner_type?: Database["public"]["Enums"]["event_owner_type"]
+          recurrence?: string | null
+          registered_count?: number
+          registration_closes_at: string
+          results_published_at?: string | null
+          starts_at: string
+          status?: Database["public"]["Enums"]["event_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          capacity?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          domains?: string[]
+          ends_at?: string
+          id?: string
+          join_url?: string | null
+          kind?: Database["public"]["Enums"]["event_kind"]
+          location?: string | null
+          mode?: string
+          owner_id?: string | null
+          owner_type?: Database["public"]["Enums"]["event_owner_type"]
+          recurrence?: string | null
+          registered_count?: number
+          registration_closes_at?: string
+          results_published_at?: string | null
+          starts_at?: string
+          status?: Database["public"]["Enums"]["event_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       join_code_attempts: {
         Row: {
           created_at: string
@@ -719,11 +889,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      cancel_event_registration: { Args: { p_event_id: string }; Returns: Json }
       confirm_account_type: {
         Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }
+      register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
       review_verification_document: {
         Args: {
@@ -745,7 +917,11 @@ export type Database = {
       approval_status: "pending" | "approved" | "rejected" | "suspended"
       company_role: "admin" | "recruiter"
       document_status: "pending" | "approved" | "rejected"
+      event_kind: "mcq_contest" | "mock_session" | "other"
+      event_owner_type: "platform" | "org" | "company"
+      event_status: "draft" | "published" | "cancelled"
       org_role: "registrar" | "placement_officer"
+      registration_status: "registered" | "cancelled"
       verifier_type: "registrar" | "platform_admin"
     }
     CompositeTypes: {
@@ -880,7 +1056,11 @@ export const Constants = {
       approval_status: ["pending", "approved", "rejected", "suspended"],
       company_role: ["admin", "recruiter"],
       document_status: ["pending", "approved", "rejected"],
+      event_kind: ["mcq_contest", "mock_session", "other"],
+      event_owner_type: ["platform", "org", "company"],
+      event_status: ["draft", "published", "cancelled"],
       org_role: ["registrar", "placement_officer"],
+      registration_status: ["registered", "cancelled"],
       verifier_type: ["registrar", "platform_admin"],
     },
   },

@@ -18,7 +18,7 @@ import type { ApprovalStatus } from "@/modules/identity/types";
  * Icon-only badges (PLAN.md section 1): no visible text. The label lives in a
  * tooltip and aria-label so screen readers and hover still explain it.
  */
-function IconBadge({
+export function IconBadge({
   label,
   className,
   variant,

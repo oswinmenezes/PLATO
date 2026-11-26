@@ -2,6 +2,7 @@
 
 import {
   BriefcaseIcon,
+  CalendarDaysIcon,
   Building2Icon,
   LayoutDashboardIcon,
   type LucideIcon,
@@ -31,6 +32,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Student",
     items: [
       { title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true },
+      { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],
   },
@@ -47,6 +49,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     items: [
       { title: "Overview", url: "/admin", icon: LayoutDashboardIcon, exact: true },
       { title: "Verification", url: "/admin/verification", icon: ShieldCheckIcon },
+      { title: "Events", url: "/admin/events", icon: CalendarDaysIcon },
     ],
   },
 };

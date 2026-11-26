@@ -70,7 +70,7 @@ export function fieldErrors(error: z.ZodError): Record<string, string> {
 
 export const decisionSchema = z
   .object({
-    id: z.uuid(),
+    id: z.guid(),
     decision: z.enum(["approved", "rejected"]),
     reason: z.string().trim().max(2000).optional(),
   })
