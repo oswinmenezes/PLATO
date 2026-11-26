@@ -12,6 +12,8 @@ type Common = {
   description?: ReactNode;
   /** Extra content on the label row (e.g. a "Forgot password?" link). */
   labelAside?: ReactNode;
+  /** Classes for the Field wrapper (grid placement etc.); className styles the input. */
+  fieldClassName?: string;
 };
 
 /** shadcn Field + Input with inline error wiring (aria-invalid, aria-describedby). */
@@ -21,12 +23,13 @@ export function TextField({
   error,
   description,
   labelAside,
+  fieldClassName,
   ...input
 }: Common & Omit<ComponentProps<typeof Input>, "name">) {
   const id = input.id ?? `f-${name}`;
   const errorId = `${id}-error`;
   return (
-    <Field data-invalid={error ? true : undefined}>
+    <Field data-invalid={error ? true : undefined} className={fieldClassName}>
       <div className="flex items-center">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         {labelAside && <div className="ml-auto">{labelAside}</div>}
@@ -49,12 +52,13 @@ export function TextAreaField({
   label,
   error,
   description,
+  fieldClassName,
   ...input
 }: Common & Omit<ComponentProps<typeof Textarea>, "name">) {
   const id = input.id ?? `f-${name}`;
   const errorId = `${id}-error`;
   return (
-    <Field data-invalid={error ? true : undefined}>
+    <Field data-invalid={error ? true : undefined} className={fieldClassName}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Textarea
         id={id}

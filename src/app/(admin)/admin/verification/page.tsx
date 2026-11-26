@@ -4,6 +4,7 @@ import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { listCompanyRequests } from "@/modules/company/service";
 import { listOrganizationRequests } from "@/modules/org/service";
+import { listDocumentsForReview } from "@/modules/student/service";
 import { VerificationQueue, type QueueItem } from "./verification-queue";
 
 export const metadata: Metadata = { title: "Verification · PLATO" };
@@ -12,9 +13,10 @@ export default async function VerificationPage({ searchParams }: PageProps<"/adm
   await requirePlatformAdmin();
   const { tab } = await searchParams;
   const supabase = await createClient();
-  const [orgs, companies] = await Promise.all([
+  const [orgs, companies, documents] = await Promise.all([
     listOrganizationRequests(supabase),
     listCompanyRequests(supabase),
+    listDocumentsForReview(supabase),
   ]);
 
   const orgItems: QueueItem[] = orgs.map((o) => ({
@@ -60,7 +62,7 @@ export default async function VerificationPage({ searchParams }: PageProps<"/adm
         title="Verification queue"
         description="Approve or reject requests. Every decision is recorded in the audit log."
       />
-      <VerificationQueue orgs={orgItems} companies={companyItems} initialTab={initialTab} />
+      <VerificationQueue orgs={orgItems} companies={companyItems} documents={documents} initialTab={initialTab} />
     </>
   );
 }

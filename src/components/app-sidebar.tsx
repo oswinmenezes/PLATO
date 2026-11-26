@@ -6,6 +6,7 @@ import {
   LayoutDashboardIcon,
   type LucideIcon,
   ShieldCheckIcon,
+  UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
@@ -28,7 +29,10 @@ export type NavItem = { title: string; url: string; icon: LucideIcon; exact?: bo
 const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
   student: {
     label: "Student",
-    items: [{ title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true }],
+    items: [
+      { title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true },
+      { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
+    ],
   },
   org_staff: {
     label: "College",

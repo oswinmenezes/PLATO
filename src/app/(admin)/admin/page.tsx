@@ -7,6 +7,7 @@ import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { listCompanyRequests } from "@/modules/company/service";
 import { listOrganizationRequests } from "@/modules/org/service";
+import { listDocumentsForReview } from "@/modules/student/service";
 
 export const metadata: Metadata = { title: "Admin · PLATO" };
 
@@ -14,14 +15,15 @@ export default async function AdminOverview() {
   // Pages render in parallel with layouts, so each page checks access too.
   await requirePlatformAdmin();
   const supabase = await createClient();
-  const [orgs, companies] = await Promise.all([
+  const [orgs, companies, documents] = await Promise.all([
     listOrganizationRequests(supabase),
     listCompanyRequests(supabase),
+    listDocumentsForReview(supabase),
   ]);
   const cards: { title: string; count: number | null; icon: LucideIcon; href: string }[] = [
     { title: "College requests waiting", count: orgs.filter((o) => o.status === "pending").length, icon: Building2Icon, href: "/admin/verification?tab=orgs" },
     { title: "Company requests waiting", count: companies.filter((c) => c.status === "pending").length, icon: BriefcaseIcon, href: "/admin/verification?tab=companies" },
-    { title: "Student documents waiting", count: null, icon: FileTextIcon, href: "/admin/verification?tab=students" },
+    { title: "Student documents waiting", count: documents.filter((d) => d.status === "pending").length, icon: FileTextIcon, href: "/admin/verification?tab=students" },
   ];
 
   return (

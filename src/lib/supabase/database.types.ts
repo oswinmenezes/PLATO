@@ -179,6 +179,38 @@ export type Database = {
           },
         ]
       }
+      join_code_attempts: {
+        Row: {
+          created_at: string
+          id: number
+          ip: unknown
+          success: boolean
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          ip?: unknown
+          success: boolean
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          ip?: unknown
+          success?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "join_code_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_members: {
         Row: {
           added_by: string | null
@@ -321,6 +353,356 @@ export type Database = {
         }
         Relationships: []
       }
+      student_academics: {
+        Row: {
+          backlogs: number
+          cgpa: number
+          created_at: string
+          department: string
+          email: string | null
+          graduation_date: string
+          id: string
+          legal_name: string
+          organization_id: string | null
+          status: Database["public"]["Enums"]["academic_status"]
+          updated_at: string
+          user_id: string | null
+          usn: string | null
+          verified_at: string | null
+          verified_by: string | null
+          verified_by_type: Database["public"]["Enums"]["verifier_type"] | null
+        }
+        Insert: {
+          backlogs?: number
+          cgpa: number
+          created_at?: string
+          department: string
+          email?: string | null
+          graduation_date: string
+          id?: string
+          legal_name: string
+          organization_id?: string | null
+          status: Database["public"]["Enums"]["academic_status"]
+          updated_at?: string
+          user_id?: string | null
+          usn?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_type?: Database["public"]["Enums"]["verifier_type"] | null
+        }
+        Update: {
+          backlogs?: number
+          cgpa?: number
+          created_at?: string
+          department?: string
+          email?: string | null
+          graduation_date?: string
+          id?: string
+          legal_name?: string
+          organization_id?: string | null
+          status?: Database["public"]["Enums"]["academic_status"]
+          updated_at?: string
+          user_id?: string | null
+          usn?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          verified_by_type?: Database["public"]["Enums"]["verifier_type"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_academics_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_academics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_academics_verified_by_fkey"
+            columns: ["verified_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_affiliations: {
+        Row: {
+          ended_at: string | null
+          ended_reason: string | null
+          graduated_at: string | null
+          id: string
+          organization_id: string
+          started_at: string
+          status: Database["public"]["Enums"]["affiliation_status"]
+          student_id: string
+        }
+        Insert: {
+          ended_at?: string | null
+          ended_reason?: string | null
+          graduated_at?: string | null
+          id?: string
+          organization_id: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["affiliation_status"]
+          student_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          ended_reason?: string | null
+          graduated_at?: string | null
+          id?: string
+          organization_id?: string
+          started_at?: string
+          status?: Database["public"]["Enums"]["affiliation_status"]
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_affiliations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_affiliations_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_join_codes: {
+        Row: {
+          academic_record_id: string
+          attempt_count: number
+          code_hash: string
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          id: string
+          organization_id: string
+          revoked_at: string | null
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          academic_record_id: string
+          attempt_count?: number
+          code_hash: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          organization_id: string
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          academic_record_id?: string
+          attempt_count?: number
+          code_hash?: string
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          id?: string
+          organization_id?: string
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_join_codes_academic_record_id_fkey"
+            columns: ["academic_record_id"]
+            isOneToOne: false
+            referencedRelation: "student_academics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_join_codes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_join_codes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_join_codes_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_profiles: {
+        Row: {
+          career_prefs: Json
+          contact_email: string | null
+          created_at: string
+          domain_interests: string[]
+          headline: string | null
+          links: Json
+          onboarded_at: string | null
+          phone: string | null
+          resume_path: string | null
+          skills: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          career_prefs?: Json
+          contact_email?: string | null
+          created_at?: string
+          domain_interests?: string[]
+          headline?: string | null
+          links?: Json
+          onboarded_at?: string | null
+          phone?: string | null
+          resume_path?: string | null
+          skills?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          career_prefs?: Json
+          contact_email?: string | null
+          created_at?: string
+          domain_interests?: string[]
+          headline?: string | null
+          links?: Json
+          onboarded_at?: string | null
+          phone?: string | null
+          resume_path?: string | null
+          skills?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_target_companies: {
+        Row: {
+          assessment_type: string | null
+          company_id: string | null
+          company_name: string
+          created_at: string
+          id: string
+          role: string | null
+          student_id: string
+          target_date: string | null
+        }
+        Insert: {
+          assessment_type?: string | null
+          company_id?: string | null
+          company_name: string
+          created_at?: string
+          id?: string
+          role?: string | null
+          student_id: string
+          target_date?: string | null
+        }
+        Update: {
+          assessment_type?: string | null
+          company_id?: string | null
+          company_name?: string
+          created_at?: string
+          id?: string
+          role?: string | null
+          student_id?: string
+          target_date?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_target_companies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_target_companies_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_documents: {
+        Row: {
+          created_at: string
+          doc_type: string
+          id: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewer: string | null
+          status: Database["public"]["Enums"]["document_status"]
+          storage_path: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          doc_type: string
+          id?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewer?: string | null
+          status?: Database["public"]["Enums"]["document_status"]
+          storage_path: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          doc_type?: string
+          id?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewer?: string | null
+          status?: Database["public"]["Enums"]["document_status"]
+          storage_path?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_documents_reviewer_fkey"
+            columns: ["reviewer"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_documents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -341,13 +723,30 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
+      redeem_join_code: { Args: { p_code: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
+      review_verification_document: {
+        Args: {
+          p_decision: Database["public"]["Enums"]["document_status"]
+          p_document_id: string
+          p_reason?: string
+        }
+        Returns: undefined
+      }
+      submit_verification_document: {
+        Args: { p_doc_type: string; p_storage_path: string }
+        Returns: string
+      }
     }
     Enums: {
+      academic_status: "invited" | "self_reported" | "pending" | "verified"
       account_type: "student" | "org_staff" | "company_staff" | "platform_admin"
+      affiliation_status: "active" | "graduated" | "ended"
       approval_status: "pending" | "approved" | "rejected" | "suspended"
       company_role: "admin" | "recruiter"
+      document_status: "pending" | "approved" | "rejected"
       org_role: "registrar" | "placement_officer"
+      verifier_type: "registrar" | "platform_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -475,10 +874,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      academic_status: ["invited", "self_reported", "pending", "verified"],
       account_type: ["student", "org_staff", "company_staff", "platform_admin"],
+      affiliation_status: ["active", "graduated", "ended"],
       approval_status: ["pending", "approved", "rejected", "suspended"],
       company_role: ["admin", "recruiter"],
+      document_status: ["pending", "approved", "rejected"],
       org_role: ["registrar", "placement_officer"],
+      verifier_type: ["registrar", "platform_admin"],
     },
   },
 } as const

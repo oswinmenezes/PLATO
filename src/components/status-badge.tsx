@@ -4,6 +4,7 @@ import {
   ClockIcon,
   FlameIcon,
   ShieldCheckIcon,
+  ShieldQuestionIcon,
   SparklesIcon,
   StarIcon,
 } from "lucide-react";
@@ -66,6 +67,15 @@ export function StatusBadge({ status, label }: { status: ApprovalStatus; label?:
   return (
     <IconBadge label={label ?? s.label} variant={s.variant} className={s.className}>
       {s.icon}
+    </IconBadge>
+  );
+}
+
+/** Self-reported data nobody has checked yet. */
+export function UnverifiedBadge({ label = "Not verified yet" }: { label?: string }) {
+  return (
+    <IconBadge label={label} variant="outline" className="text-muted-foreground">
+      <ShieldQuestionIcon />
     </IconBadge>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, FileTextIcon, InboxIcon, XIcon } from "lucide-react";
+import { CheckIcon, InboxIcon, XIcon } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { TextAreaField } from "@/components/form-field";
@@ -21,7 +21,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { initialFormState } from "@/lib/forms";
 import type { ApprovalStatus } from "@/modules/identity/types";
+import type { DocumentReviewItem } from "@/modules/student/service";
 import { decideRequestAction } from "./actions";
+import { DocumentsQueue } from "./documents-queue";
 
 export type QueueItem = {
   id: string;
@@ -52,12 +54,15 @@ function sortQueue(items: QueueItem[]) {
 export function VerificationQueue({
   orgs,
   companies,
+  documents,
   initialTab,
 }: {
   orgs: QueueItem[];
   companies: QueueItem[];
+  documents: DocumentReviewItem[];
   initialTab: "orgs" | "companies" | "students";
 }) {
+  const pendingDocs = documents.filter((d) => d.status === "pending").length;
   const pendingOrgs = orgs.filter((o) => o.status === "pending").length;
   const pendingCompanies = companies.filter((c) => c.status === "pending").length;
 
@@ -70,7 +75,9 @@ export function VerificationQueue({
         <TabsTrigger value="companies">
           Companies{pendingCompanies > 0 && <span className="tabular-nums">({pendingCompanies})</span>}
         </TabsTrigger>
-        <TabsTrigger value="students">Student documents</TabsTrigger>
+        <TabsTrigger value="students">
+          Student documents{pendingDocs > 0 && <span className="tabular-nums">({pendingDocs})</span>}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="orgs">
         <QueueList kind="org" items={sortQueue(orgs)} />
@@ -79,18 +86,7 @@ export function VerificationQueue({
         <QueueList kind="company" items={sortQueue(companies)} />
       </TabsContent>
       <TabsContent value="students">
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <FileTextIcon />
-            </EmptyMedia>
-            <EmptyTitle>No documents yet</EmptyTitle>
-            <EmptyDescription>
-              Independent students upload verification documents from their profile. Their
-              requests will appear here once document upload is live.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <DocumentsQueue items={documents} />
       </TabsContent>
     </Tabs>
   );

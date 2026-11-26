@@ -49,7 +49,7 @@ export function RequestForm({ kind, defaults, isEdit }: Props) {
               label={kind === "org" ? "College name" : "Company name"}
               defaultValue={v("name")}
               error={err.name}
-              className="sm:col-span-2"
+              fieldClassName="sm:col-span-2"
               required
             />
             <TextField
