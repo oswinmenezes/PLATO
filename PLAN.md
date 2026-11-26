@@ -18,7 +18,7 @@ This file is the source of truth for Claude Code. Read it fully before starting.
 - Only the `ai` module talks to the LLM. It owns prompts, output validation and logging.
 - Store UTC. Compute "day" boundaries in the student's timezone (default `Asia/Kolkata`).
 - **Two clients, one backend.**
-  - **Web app** (Next.js): everything except taking scored tests. Desktop and laptop browsers only (Windows first, minimum width 1280px, works at 1024px). **No mobile or tablet layouts, no mobile app.** Show a simple "please use a desktop or laptop" message on small screens.
+  - **Web app** (Next.js): everything except taking scored tests. **Responsive: works on desktop, laptop, tablet and mobile browsers.** Designed desktop-first (Windows, 1280px+) and adapted down to phones (360px+). No native mobile app.
   - **Plato Test App** (Windows desktop app, built in Phase 7): used **only to conduct MCQ tests**: company assessments, college contests, weekly contests and the Plato qualifier test. Whoever organizes the test (company, college placement cell, or Plato admin), the student always takes it here. Same Supabase Auth, same RLS, same backend. **No second backend, no duplicated rules.**
   - **Mock interviews stay in the web app only** (text now, voice later). They are never taken in the test app. This includes **weekly mock sessions** run as contests (see "Contests and assessments").
   - Rule of thumb: **MCQ test = Test App. Everything else, including every kind of mock interview and every contest page (create, register, results, leaderboard) = web app.**
@@ -30,7 +30,7 @@ This file is the source of truth for Claude Code. Read it fully before starting.
 - **Light and dark mode** from day one (`next-themes`), both defined in the same token file. Recharts uses the `--chart-*` tokens so charts follow the theme.
 - **Type and shape**: Geist or Inter, one radius token, consistent spacing. Sidebar uses the `--sidebar-*` tokens.
 - Pick the base theme through the shadcn MCP (preset/registry) at Phase 0, then adjust tokens. Contrast must pass WCAG AA in both modes.
-- **Desktop-first** layouts: dense but readable dashboards, sidebar always visible, tables and charts sized for wide screens.
+- **Desktop-first, responsive** layouts: dense but readable dashboards on wide screens, sidebar always visible on desktop and collapsing to a slide-out sheet on mobile. Tables and charts get a usable small-screen form (stacked cards, horizontal scroll or simplified charts). Every page must work at 360px width.
 
 ### Roles
 | Role | Notes |
@@ -392,7 +392,7 @@ Same web app, using the browser microphone. Not part of the Test App.
 
 **Not building:** real-interview reporting or debriefs, typed-in unverified skill claims counting as evidence, scraping company questions, any feature not listed in the phases above.
 
-**Deferred:** team events, scored group-discussion AI, **live in-contest leaderboards**, payments, paid tiers, recruiter roles, macOS/Linux versions of the Test App. Voice interviews are planned for Phase 8. **Mobile app and mobile layouts are out of scope.**
+**Deferred:** team events, scored group-discussion AI, **live in-contest leaderboards**, payments, paid tiers, recruiter roles, macOS/Linux versions of the Test App. Voice interviews are planned for Phase 8. **Native mobile app is out of scope** (the website itself is responsive and works on mobile browsers).
 
 ---
 

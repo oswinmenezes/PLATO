@@ -21,11 +21,11 @@ import {
 export default function Home() {
   return (
     <>
-      <header className="flex h-14 items-center justify-between border-b px-6">
+      <header className="flex h-14 items-center justify-between border-b px-4 sm:px-6">
         <span className="font-semibold tracking-tight">PLATO</span>
         <ThemeToggle />
       </header>
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-8">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 sm:p-8">
         <div>
           <h1 className="text-2xl font-semibold">Setup complete</h1>
           <p className="text-muted-foreground">

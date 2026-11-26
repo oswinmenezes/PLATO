@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { DesktopOnlyNotice } from "@/components/desktop-only-notice";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -37,8 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           disableTransitionOnChange
         >
           <TooltipProvider>
-            <DesktopOnlyNotice />
-            <div className="hidden min-h-svh flex-col lg:flex">{children}</div>
+            <div className="flex min-h-svh flex-col">{children}</div>
             <Toaster />
           </TooltipProvider>
         </ThemeProvider>
