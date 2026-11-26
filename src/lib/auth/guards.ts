@@ -40,6 +40,13 @@ export async function assertAccess(req: AccessRequirement = {}): Promise<Viewer>
 
 // Convenience guards per dashboard.
 export const requireUser = () => requireAccess();
+/** Signed in, role possibly not chosen yet (only the role picker). */
+export const requireSignedIn = () => requireAccess({ allowUnconfirmedRole: true });
+/** Signed in, MFA not completed yet (only the MFA page). */
+export const requireMfaPending = () => requireAccess({ skipMfa: true });
+/** Org or company staff, approved or not (request form, pending screen). */
+export const requireStaffAccount = () =>
+  requireAccess({ accountTypes: ["org_staff", "company_staff"] });
 export const requireStudent = () => requireAccess({ accountTypes: ["student"] });
 export const requireOrgStaff = (approved = true) =>
   requireAccess({ accountTypes: ["org_staff"], approved });

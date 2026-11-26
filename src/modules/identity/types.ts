@@ -23,7 +23,11 @@ export type Aal = "aal1" | "aal2";
 
 export interface Viewer {
   userId: string;
+  email: string | null;
+  displayName: string | null;
   accountType: AccountType;
+  /** False for OAuth signups that have not picked a role yet. */
+  roleConfirmed: boolean;
   aal: Aal;
   /** Set for org_staff once they belong to an organization. */
   org: { id: string; role: OrgRole; status: ApprovalStatus } | null;

@@ -1,0 +1,74 @@
+-- Phase 2 policy tests: one-time role choice for OAuth signups.
+-- One transaction, rolled back. Success prints 'ALL ROLE CONFIRMATION TESTS PASSED'.
+
+begin;
+
+insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+values
+  -- Google-style signup: no account_type in metadata.
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-000000000011', 'authenticated', 'authenticated', 't-google@plato.test', '{"full_name":"Goo Gle"}', '{"provider":"google"}', now(), now()),
+  -- Email signup with a role.
+  ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-000000000012', 'authenticated', 'authenticated', 't-email@plato.test', '{"account_type":"company_staff"}', '{}', now(), now());
+
+do $$
+begin
+  if (select role_confirmed_at from public.profiles where id = '00000000-0000-4000-a000-000000000011') is not null then
+    raise exception 'FAIL 1a: OAuth signup has a confirmed role';
+  end if;
+  if (select role_confirmed_at from public.profiles where id = '00000000-0000-4000-a000-000000000012') is null then
+    raise exception 'FAIL 1b: email signup role not confirmed';
+  end if;
+end $$;
+
+set local role authenticated;
+
+-- Already-confirmed user cannot switch role.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000012","role":"authenticated"}', true);
+do $$
+begin
+  perform public.confirm_account_type('org_staff');
+  raise exception 'FAIL 2a: confirmed user switched role';
+exception when insufficient_privilege then null;
+end $$;
+
+-- Unconfirmed user: cannot pick platform_admin, cannot set role_confirmed_at directly.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000011","role":"authenticated"}', true);
+do $$
+begin
+  begin
+    perform public.confirm_account_type('platform_admin');
+    raise exception 'FAIL 3a: picked platform_admin';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set role_confirmed_at = now() where id = auth.uid();
+    raise exception 'FAIL 3b: set role_confirmed_at directly';
+  exception when insufficient_privilege then null;
+  end;
+
+  perform public.confirm_account_type('org_staff');
+  if (select account_type from public.profiles where id = auth.uid()) <> 'org_staff'
+     or (select role_confirmed_at from public.profiles where id = auth.uid()) is null then
+    raise exception 'FAIL 3c: role not confirmed';
+  end if;
+
+  -- Only once.
+  begin
+    perform public.confirm_account_type('company_staff');
+    raise exception 'FAIL 3d: role chosen twice';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+reset role;
+do $$
+begin
+  if not exists (select 1 from public.audit_log where action = 'profile.account_type_changed'
+                 and entity_id = '00000000-0000-4000-a000-000000000011') then
+    raise exception 'FAIL 4a: role choice not audit-logged';
+  end if;
+end $$;
+
+select 'ALL ROLE CONFIRMATION TESTS PASSED' as result;
+
+rollback;

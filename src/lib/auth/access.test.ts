@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Viewer } from "@/modules/identity/types";
-import { decideAccess } from "./access";
+import { decideAccess, homeFor } from "./access";
 
 const base: Viewer = {
   userId: "u1",
+  email: "u1@example.com",
+  displayName: "U One",
   accountType: "student",
+  roleConfirmed: true,
   aal: "aal1",
   org: null,
   company: null,
@@ -81,5 +84,50 @@ describe("decideAccess", () => {
 
   it("ignores the approval requirement for students", () => {
     expect(decideAccess(v({}), { approved: true })).toEqual({ allow: true });
+  });
+});
+
+describe("role confirmation", () => {
+  it("sends viewers without a chosen role to the role picker", () => {
+    expect(decideAccess(v({ roleConfirmed: false }))).toMatchObject({
+      redirectTo: "/choose-role",
+      reason: "role_unconfirmed",
+    });
+  });
+
+  it("lets the role picker itself through", () => {
+    expect(decideAccess(v({ roleConfirmed: false }), { allowUnconfirmedRole: true })).toEqual({
+      allow: true,
+    });
+  });
+});
+
+describe("mfa page", () => {
+  it("lets an admin without MFA reach the MFA page", () => {
+    expect(decideAccess(v({ accountType: "platform_admin" }), { skipMfa: true })).toEqual({
+      allow: true,
+    });
+  });
+});
+
+describe("homeFor", () => {
+  it("routes each kind of viewer", () => {
+    expect(homeFor(null)).toBe("/login");
+    expect(homeFor(v({ roleConfirmed: false }))).toBe("/choose-role");
+    expect(homeFor(v({}))).toBe("/student");
+    expect(homeFor(v({ accountType: "platform_admin" }))).toBe("/mfa");
+    expect(homeFor(v({ accountType: "platform_admin", aal: "aal2" }))).toBe("/admin");
+    expect(homeFor(v({ accountType: "org_staff" }))).toBe("/request");
+    expect(
+      homeFor(v({ accountType: "org_staff", org: { id: "o", role: "registrar", status: "pending" } })),
+    ).toBe("/pending-verification");
+    expect(
+      homeFor(v({ accountType: "org_staff", org: { id: "o", role: "registrar", status: "approved" } })),
+    ).toBe("/org");
+    expect(
+      homeFor(
+        v({ accountType: "company_staff", company: { id: "c", role: "admin", status: "rejected" } }),
+      ),
+    ).toBe("/pending-verification");
   });
 });

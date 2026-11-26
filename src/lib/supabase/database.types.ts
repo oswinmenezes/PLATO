@@ -295,6 +295,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          role_confirmed_at: string | null
           timezone: string
           updated_at: string
         }
@@ -304,6 +305,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          role_confirmed_at?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -313,6 +315,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          role_confirmed_at?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -332,6 +335,10 @@ export type Database = {
           p_entity_type: string
           p_reason?: string
         }
+        Returns: undefined
+      }
+      confirm_account_type: {
+        Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
       request_ip: { Args: never; Returns: unknown }

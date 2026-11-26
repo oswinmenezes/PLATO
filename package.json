@@ -17,7 +17,7 @@
     "db:push": "supabase db push",
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
     "db:types:local": "supabase gen types typescript --local --schema public > src/lib/supabase/database.types.ts",
-    "db:test": "supabase db query --remote -f supabase/tests/001_foundation_rls.sql"
+    "db:test": "bash scripts/db-test.sh"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -25,6 +25,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "input-otp": "^1.5.0",
     "lucide-react": "^1.81.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",

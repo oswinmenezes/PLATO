@@ -34,7 +34,7 @@ export async function getViewer(supabase: Client): Promise<Viewer | null> {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("account_type")
+    .select("account_type, display_name, role_confirmed_at")
     .eq("id", userId)
     .maybeSingle();
   if (!profile) return null;
@@ -51,7 +51,7 @@ export async function getViewer(supabase: Client): Promise<Viewer | null> {
       .maybeSingle();
     if (data) {
       org = {
-        id: data.organization_id as string,
+        id: data.organization_id,
         role: data.role as OrgRole,
         status: one<{ status: ApprovalStatus }>(data.organizations).status,
       };
@@ -66,12 +66,21 @@ export async function getViewer(supabase: Client): Promise<Viewer | null> {
       .maybeSingle();
     if (data) {
       company = {
-        id: data.company_id as string,
+        id: data.company_id,
         role: data.role as CompanyRole,
         status: one<{ status: ApprovalStatus }>(data.companies).status,
       };
     }
   }
 
-  return { userId, accountType, aal, org, company };
+  return {
+    userId,
+    email: typeof claimsData.claims.email === "string" ? claimsData.claims.email : null,
+    displayName: profile.display_name,
+    accountType,
+    roleConfirmed: profile.role_confirmed_at !== null,
+    aal,
+    org,
+    company,
+  };
 }

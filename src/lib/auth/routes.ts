@@ -3,6 +3,11 @@ import type { AccountType } from "@/modules/identity/types";
 /** Central route constants used by the auth guards. Pages arrive in Phase 2+. */
 export const AUTH_ROUTES = {
   login: "/login",
+  signup: "/signup",
+  /** OAuth signups pick their role once. */
+  chooseRole: "/choose-role",
+  /** Post-login router: sends each viewer to the right place. */
+  continue: "/auth/continue",
   mfa: "/mfa",
   /** Org/company: submit (or resubmit) the verification request form. */
   submitRequest: "/request",
