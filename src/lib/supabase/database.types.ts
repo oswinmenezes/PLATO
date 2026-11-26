@@ -603,6 +603,85 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          category: string
+          email: boolean
+          in_app: boolean
+          user_id: string
+        }
+        Insert: {
+          category: string
+          email?: boolean
+          in_app?: boolean
+          user_id: string
+        }
+        Update: {
+          category?: string
+          email?: boolean
+          in_app?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          dedupe_key: string
+          email_status: string
+          id: string
+          link: string | null
+          read_at: string | null
+          show_in_app: boolean
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          category: string
+          created_at?: string
+          dedupe_key: string
+          email_status?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          show_in_app?: boolean
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          dedupe_key?: string
+          email_status?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          show_in_app?: boolean
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_members: {
         Row: {
           added_by: string | null

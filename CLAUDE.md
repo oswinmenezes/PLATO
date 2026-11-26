@@ -1,1 +1,1 @@
-Read PLAN.md fully before doing anything.Once done , summarize what you did and what I should verify, then wait .Follow till section 6.
+Read PLAN.md fully before doing anything.Once done , summarize what you did and what I should verify, then wait

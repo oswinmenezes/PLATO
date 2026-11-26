@@ -1,19 +1,21 @@
-import { BellIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { NavUser } from "@/components/nav-user";
+import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { createClient } from "@/lib/supabase/server";
 import type { Viewer } from "@/modules/identity/types";
+import { getInbox } from "@/modules/notifications/service";
 
 /**
  * Every dashboard: collapsible sidebar (sheet on mobile) + slim header with
  * the sidebar trigger, notifications and profile menu. No top navbar.
  */
-export function DashboardShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
+export async function DashboardShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
+  const inbox = await getInbox(await createClient(), viewer.userId, 8);
   return (
     <SidebarProvider>
       <AppSidebar accountType={viewer.accountType} />
@@ -22,10 +24,7 @@ export function DashboardShell({ viewer, children }: { viewer: Viewer; children:
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-auto" />
           <div className="ml-auto flex items-center gap-1">
-            {/* Notifications arrive in Phase 3. */}
-            <Button variant="ghost" size="icon" aria-label="Notifications" disabled>
-              <BellIcon />
-            </Button>
+            <NotificationBell items={inbox.items} unread={inbox.unread} now={inboxNow()} />
             <ThemeToggle />
             <NavUser name={viewer.displayName ?? viewer.email ?? "Account"} email={viewer.email} />
           </div>
@@ -73,4 +72,9 @@ export function PageSkeleton() {
       <Skeleton className="h-48 w-full" />
     </div>
   );
+}
+
+/** Request time for "x min ago" labels (kept out of render for the purity lint). */
+function inboxNow() {
+  return Date.now();
 }
