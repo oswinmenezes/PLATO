@@ -18,5 +18,6 @@ AI-powered, gamified placement preparation and recruitment platform. See `PLAN.m
 | `npm run db:new <name>` | New migration in `supabase/migrations/` |
 | `npm run db:push` | Apply migrations to the linked remote project |
 | `npm run db:types` / `db:types:local` | Regenerate `src/lib/supabase/database.types.ts` |
+| `npm run db:test` | RLS policy tests against the linked project (one transaction, rolled back) |
 
 Schema changes only via migrations. Never edit the database by hand.

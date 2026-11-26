@@ -16,7 +16,8 @@
     "db:new": "supabase migration new",
     "db:push": "supabase db push",
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/supabase/database.types.ts",
-    "db:types:local": "supabase gen types typescript --local --schema public > src/lib/supabase/database.types.ts"
+    "db:types:local": "supabase gen types typescript --local --schema public > src/lib/supabase/database.types.ts",
+    "db:test": "supabase db query --remote -f supabase/tests/001_foundation_rls.sql"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
