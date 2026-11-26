@@ -448,6 +448,39 @@ export type Database = {
           },
         ]
       }
+      follows: {
+        Row: {
+          created_at: string
+          followee_id: string
+          follower_id: string
+        }
+        Insert: {
+          created_at?: string
+          followee_id: string
+          follower_id: string
+        }
+        Update: {
+          created_at?: string
+          followee_id?: string
+          follower_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_followee_id_fkey"
+            columns: ["followee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       jobs: {
         Row: {
           accepts_plato_recommendations: boolean
@@ -687,6 +720,7 @@ export type Database = {
           display_name: string | null
           id: string
           role_confirmed_at: string | null
+          show_on_leaderboards: boolean
           timezone: string
           updated_at: string
         }
@@ -697,6 +731,7 @@ export type Database = {
           display_name?: string | null
           id: string
           role_confirmed_at?: string | null
+          show_on_leaderboards?: boolean
           timezone?: string
           updated_at?: string
         }
@@ -707,6 +742,7 @@ export type Database = {
           display_name?: string | null
           id?: string
           role_confirmed_at?: string | null
+          show_on_leaderboards?: boolean
           timezone?: string
           updated_at?: string
         }
@@ -1100,6 +1136,78 @@ export type Database = {
           },
         ]
       }
+      xp_ledger: {
+        Row: {
+          activity_type: string
+          created_at: string
+          day: string
+          id: number
+          points: number
+          ref_id: string
+          ref_type: string
+          user_id: string
+        }
+        Insert: {
+          activity_type: string
+          created_at?: string
+          day: string
+          id?: never
+          points: number
+          ref_id: string
+          ref_type: string
+          user_id: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          day?: string
+          id?: never
+          points?: number
+          ref_id?: string
+          ref_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "xp_ledger_activity_type_fkey"
+            columns: ["activity_type"]
+            isOneToOne: false
+            referencedRelation: "xp_rules"
+            referencedColumns: ["activity_type"]
+          },
+          {
+            foreignKeyName: "xp_ledger_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      xp_rules: {
+        Row: {
+          activity_type: string
+          counts_for_streak: boolean
+          daily_cap: number
+          description: string
+          points: number
+        }
+        Insert: {
+          activity_type: string
+          counts_for_streak?: boolean
+          daily_cap: number
+          description: string
+          points: number
+        }
+        Update: {
+          activity_type?: string
+          counts_for_streak?: boolean
+          daily_cap?: number
+          description?: string
+          points?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -1130,7 +1238,23 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
+      leaderboard: {
+        Args: { p_board: string; p_limit?: number; p_metric: string }
+        Returns: {
+          avatar_url: string
+          current_streak: number
+          display_name: string
+          is_me: boolean
+          level: number
+          longest_streak: number
+          rank: number
+          user_id: string
+          xp: number
+        }[]
+      }
       my_job_eligibility: { Args: { p_job_id: string }; Returns: Json }
+      my_xp_summary: { Args: never; Returns: Json }
+      public_profile_card: { Args: { p_user: string }; Returns: Json }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }
       register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
@@ -1158,6 +1282,7 @@ export type Database = {
         Args: { p_application_id: string }
         Returns: Json
       }
+      xp_level: { Args: { p_xp: number }; Returns: number }
     }
     Enums: {
       academic_status: "invited" | "self_reported" | "pending" | "verified"

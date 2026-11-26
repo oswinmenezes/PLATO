@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { DOCUMENT_TYPES } from "@/modules/student/schemas";
+import { getLeaderboardVisibility } from "@/modules/gamification/service";
 import { getStudentOverview, type StudentOverview } from "@/modules/student/service";
 import { AcademicsForm } from "./academics-form";
 import { AcademicsSummary } from "./academics-summary";
@@ -15,6 +16,7 @@ import { DetailsForm } from "./details-form";
 import { DocumentUpload } from "./document-upload";
 import { ResumeUpload } from "../../_components/resume-upload";
 import { JoinCodeForm } from "./join-code-form";
+import { LeaderboardPrivacy } from "./leaderboard-privacy";
 import { TargetsCard } from "./targets-card";
 
 export const metadata: Metadata = { title: "My profile · PLATO" };
@@ -22,7 +24,10 @@ export const metadata: Metadata = { title: "My profile · PLATO" };
 export default async function ProfilePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const overview = await getStudentOverview(supabase, viewer.userId);
+  const [overview, onBoards] = await Promise.all([
+    getStudentOverview(supabase, viewer.userId),
+    getLeaderboardVisibility(supabase, viewer.userId),
+  ]);
 
   return (
     <>
@@ -66,6 +71,15 @@ export default async function ProfilePage() {
           </CardHeader>
           <CardContent>
             <ResumeUpload userId={viewer.userId} currentPath={overview.details.resumePath} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Privacy</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LeaderboardPrivacy initial={onBoards} />
           </CardContent>
         </Card>
 

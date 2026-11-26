@@ -1,1 +1,3 @@
-// Public API of the gamification module. Filled in when the module is built (see PLAN.md).
+// Public API of the gamification module. Server code imports services from
+// "@/modules/gamification/service"; level helpers are client-safe.
+export * from "./levels";

@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   SendIcon,
   ShieldCheckIcon,
+  TrophyIcon,
   UserRoundIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -36,6 +37,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
       { title: "Jobs", url: "/student/jobs", icon: BriefcaseIcon },
       { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
+      { title: "Leaderboard", url: "/student/leaderboard", icon: TrophyIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],
   },
