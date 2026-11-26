@@ -61,6 +61,29 @@ begin
 end $$;
 
 reset role;
+
+-- Manual admin promotion of a metadata-less user confirms the role, and the
+-- role picker cannot demote an admin.
+insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-000000000013', 'authenticated', 'authenticated', 't-dash-admin@plato.test', '{}', '{}', now(), now());
+update public.profiles set account_type = 'platform_admin' where id = '00000000-0000-4000-a000-000000000013';
+do $$
+begin
+  if (select role_confirmed_at from public.profiles where id = '00000000-0000-4000-a000-000000000013') is null then
+    raise exception 'FAIL 5a: manual admin promotion left role unconfirmed';
+  end if;
+end $$;
+update public.profiles set role_confirmed_at = null where id = '00000000-0000-4000-a000-000000000013';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000013","role":"authenticated"}', true);
+do $$
+begin
+  perform public.confirm_account_type('student');
+  raise exception 'FAIL 5b: admin demoted self via role picker';
+exception when insufficient_privilege then null;
+end $$;
+reset role;
+
 do $$
 begin
   if not exists (select 1 from public.audit_log where action = 'profile.account_type_changed'

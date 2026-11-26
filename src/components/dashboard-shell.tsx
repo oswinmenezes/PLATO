@@ -61,3 +61,16 @@ export function PageHeader({ title, description, actions }: { title: string; des
     </div>
   );
 }
+
+/** Content-area placeholder used by each dashboard segment's loading.tsx. */
+export function PageSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <Skeleton className="h-48 w-full" />
+    </div>
+  );
+}

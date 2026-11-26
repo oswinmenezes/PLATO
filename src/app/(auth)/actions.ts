@@ -1,11 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { homeFor } from "@/lib/auth/access";
 import { AUTH_ROUTES } from "@/lib/auth/routes";
 import { publicEnv } from "@/lib/env";
 import { echoValues, type FormState } from "@/lib/forms";
 import { fieldErrors } from "@/lib/schemas/request";
 import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/modules/identity/service";
 import {
   confirmAccountType,
   signInWithPassword,
@@ -14,6 +16,11 @@ import {
   startGoogleSignIn,
 } from "@/modules/identity/auth";
 import { chooseRoleSchema, safeNextPath, signInSchema, signUpSchema } from "@/modules/identity/schemas";
+
+/** Where the now signed-in user belongs (avoids a hop through /auth/continue). */
+async function destination(supabase: Awaited<ReturnType<typeof createClient>>) {
+  return homeFor(await getViewer(supabase));
+}
 
 function callbackUrl(next?: string | null) {
   const url = new URL("/auth/callback", publicEnv.NEXT_PUBLIC_SITE_URL);
@@ -38,7 +45,7 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
       message: `We sent a confirmation link to ${parsed.data.email}. Open it on this device to finish signing up.`,
     };
   }
-  redirect(AUTH_ROUTES.continue);
+  redirect(await destination(supabase));
 }
 
 export async function signInAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -52,7 +59,7 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   const result = await signInWithPassword(supabase, parsed.data);
   if (!result.ok) return { status: "error", message: result.message, values };
 
-  redirect(safeNextPath(formData.get("next")) ?? AUTH_ROUTES.continue);
+  redirect(safeNextPath(formData.get("next")) ?? (await destination(supabase)));
 }
 
 export async function googleSignInAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -78,5 +85,5 @@ export async function chooseRoleAction(_prev: FormState, formData: FormData): Pr
 
   const result = await confirmAccountType(supabase, parsed.data.accountType);
   if (!result.ok) return { status: "error", message: result.message };
-  redirect(AUTH_ROUTES.continue);
+  redirect(await destination(supabase));
 }

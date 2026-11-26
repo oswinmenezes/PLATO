@@ -12,6 +12,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 
+/** Supabase returns a raw (un-encoded) SVG data URL; encode it so it is a valid image src. */
+function toSvgDataUrl(qr: string) {
+  const svg = qr.slice(qr.indexOf(",") + 1).trim();
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 type Mode =
   | { kind: "loading" }
   | { kind: "enroll"; factorId: string; qr: string; secret: string }
@@ -56,7 +62,7 @@ export function MfaForm() {
       setMode({
         kind: "enroll",
         factorId: enrolled.data.id,
-        qr: enrolled.data.totp.qr_code,
+        qr: toSvgDataUrl(enrolled.data.totp.qr_code),
         secret: enrolled.data.totp.secret,
       });
     })();

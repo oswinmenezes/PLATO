@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { publicEnv } from "@/lib/env";
 import type { Database } from "./database.types";
 
@@ -9,6 +10,9 @@ import type { Database } from "./database.types";
  * Acts as the signed-in user (publishable key + session cookie), so RLS applies.
  */
 export async function createClient() {
+  // Always request-time: Supabase validates the session against the clock
+  // (Date.now), which Cache Components forbids during (runtime) prerendering.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
