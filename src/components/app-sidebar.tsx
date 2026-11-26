@@ -6,6 +6,7 @@ import {
   Building2Icon,
   LayoutDashboardIcon,
   type LucideIcon,
+  SendIcon,
   ShieldCheckIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -32,6 +33,8 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Student",
     items: [
       { title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true },
+      { title: "Jobs", url: "/student/jobs", icon: BriefcaseIcon },
+      { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],
@@ -42,7 +45,10 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
   },
   company_staff: {
     label: "Company",
-    items: [{ title: "Dashboard", url: "/company", icon: BriefcaseIcon, exact: true }],
+    items: [
+      { title: "Dashboard", url: "/company", icon: LayoutDashboardIcon, exact: true },
+      { title: "Jobs", url: "/company/jobs", icon: BriefcaseIcon },
+    ],
   },
   platform_admin: {
     label: "Plato admin",

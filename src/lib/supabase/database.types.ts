@@ -14,6 +14,105 @@ export type Database = {
   }
   public: {
     Tables: {
+      application_status_history: {
+        Row: {
+          application_id: string
+          changed_by: string | null
+          created_at: string
+          from_status: Database["public"]["Enums"]["application_status"] | null
+          id: number
+          note: string | null
+          to_status: Database["public"]["Enums"]["application_status"]
+        }
+        Insert: {
+          application_id: string
+          changed_by?: string | null
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["application_status"] | null
+          id?: never
+          note?: string | null
+          to_status: Database["public"]["Enums"]["application_status"]
+        }
+        Update: {
+          application_id?: string
+          changed_by?: string | null
+          created_at?: string
+          from_status?: Database["public"]["Enums"]["application_status"] | null
+          id?: never
+          note?: string | null
+          to_status?: Database["public"]["Enums"]["application_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_status_history_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_status_history_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      applications: {
+        Row: {
+          academics_snapshot: Json
+          applied_at: string
+          cover_note: string | null
+          id: string
+          job_id: string
+          plato_recommended: boolean
+          resume_path: string
+          status: Database["public"]["Enums"]["application_status"]
+          status_changed_at: string
+          student_id: string
+        }
+        Insert: {
+          academics_snapshot: Json
+          applied_at?: string
+          cover_note?: string | null
+          id?: string
+          job_id: string
+          plato_recommended?: boolean
+          resume_path: string
+          status?: Database["public"]["Enums"]["application_status"]
+          status_changed_at?: string
+          student_id: string
+        }
+        Update: {
+          academics_snapshot?: Json
+          applied_at?: string
+          cover_note?: string | null
+          id?: string
+          job_id?: string
+          plato_recommended?: boolean
+          resume_path?: string
+          status?: Database["public"]["Enums"]["application_status"]
+          status_changed_at?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log: {
         Row: {
           action: string
@@ -349,6 +448,96 @@ export type Database = {
           },
         ]
       }
+      jobs: {
+        Row: {
+          accepts_plato_recommendations: boolean
+          allowed_colleges: string[] | null
+          allowed_departments: string[] | null
+          apply_deadline: string
+          assessment_type: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          ctc_max_lpa: number | null
+          ctc_min_lpa: number | null
+          description: string
+          domains: string[]
+          employment_type: string
+          graduation_years: number[] | null
+          id: string
+          location: string | null
+          max_backlogs: number | null
+          min_cgpa: number | null
+          status: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at: string
+          work_mode: string
+        }
+        Insert: {
+          accepts_plato_recommendations?: boolean
+          allowed_colleges?: string[] | null
+          allowed_departments?: string[] | null
+          apply_deadline: string
+          assessment_type?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          ctc_max_lpa?: number | null
+          ctc_min_lpa?: number | null
+          description?: string
+          domains?: string[]
+          employment_type?: string
+          graduation_years?: number[] | null
+          id?: string
+          location?: string | null
+          max_backlogs?: number | null
+          min_cgpa?: number | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at?: string
+          work_mode?: string
+        }
+        Update: {
+          accepts_plato_recommendations?: boolean
+          allowed_colleges?: string[] | null
+          allowed_departments?: string[] | null
+          apply_deadline?: string
+          assessment_type?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          ctc_max_lpa?: number | null
+          ctc_min_lpa?: number | null
+          description?: string
+          domains?: string[]
+          employment_type?: string
+          graduation_years?: number[] | null
+          id?: string
+          location?: string | null
+          max_backlogs?: number | null
+          min_cgpa?: number | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
+          updated_at?: string
+          work_mode?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       join_code_attempts: {
         Row: {
           created_at: string
@@ -650,6 +839,44 @@ export type Database = {
           },
         ]
       }
+      student_consents: {
+        Row: {
+          granted_at: string
+          grantee_id: string
+          grantee_type: string
+          id: string
+          revoked_at: string | null
+          scope: string
+          student_id: string
+        }
+        Insert: {
+          granted_at?: string
+          grantee_id: string
+          grantee_type: string
+          id?: string
+          revoked_at?: string | null
+          scope: string
+          student_id: string
+        }
+        Update: {
+          granted_at?: string
+          grantee_id?: string
+          grantee_type?: string
+          id?: string
+          revoked_at?: string | null
+          scope?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_consents_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_join_codes: {
         Row: {
           academic_record_id: string
@@ -878,6 +1105,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_to_job: {
+        Args: {
+          p_consent: boolean
+          p_cover_note: string
+          p_job_id: string
+          p_resume_path: string
+        }
+        Returns: Json
+      }
       audit_write: {
         Args: {
           p_action: string
@@ -894,6 +1130,7 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
+      my_job_eligibility: { Args: { p_job_id: string }; Returns: Json }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }
       register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
@@ -905,21 +1142,42 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_application_status: {
+        Args: {
+          p_application_id: string
+          p_note?: string
+          p_status: Database["public"]["Enums"]["application_status"]
+        }
+        Returns: Json
+      }
       submit_verification_document: {
         Args: { p_doc_type: string; p_storage_path: string }
         Returns: string
+      }
+      withdraw_application: {
+        Args: { p_application_id: string }
+        Returns: Json
       }
     }
     Enums: {
       academic_status: "invited" | "self_reported" | "pending" | "verified"
       account_type: "student" | "org_staff" | "company_staff" | "platform_admin"
       affiliation_status: "active" | "graduated" | "ended"
+      application_status:
+        | "applied"
+        | "shortlisted"
+        | "assessment"
+        | "interview"
+        | "selected"
+        | "rejected"
+        | "withdrawn"
       approval_status: "pending" | "approved" | "rejected" | "suspended"
       company_role: "admin" | "recruiter"
       document_status: "pending" | "approved" | "rejected"
       event_kind: "mcq_contest" | "mock_session" | "other"
       event_owner_type: "platform" | "org" | "company"
       event_status: "draft" | "published" | "cancelled"
+      job_status: "draft" | "open" | "closed"
       org_role: "registrar" | "placement_officer"
       registration_status: "registered" | "cancelled"
       verifier_type: "registrar" | "platform_admin"
@@ -1053,12 +1311,22 @@ export const Constants = {
       academic_status: ["invited", "self_reported", "pending", "verified"],
       account_type: ["student", "org_staff", "company_staff", "platform_admin"],
       affiliation_status: ["active", "graduated", "ended"],
+      application_status: [
+        "applied",
+        "shortlisted",
+        "assessment",
+        "interview",
+        "selected",
+        "rejected",
+        "withdrawn",
+      ],
       approval_status: ["pending", "approved", "rejected", "suspended"],
       company_role: ["admin", "recruiter"],
       document_status: ["pending", "approved", "rejected"],
       event_kind: ["mcq_contest", "mock_session", "other"],
       event_owner_type: ["platform", "org", "company"],
       event_status: ["draft", "published", "cancelled"],
+      job_status: ["draft", "open", "closed"],
       org_role: ["registrar", "placement_officer"],
       registration_status: ["registered", "cancelled"],
       verifier_type: ["registrar", "platform_admin"],

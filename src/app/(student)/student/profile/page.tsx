@@ -13,6 +13,7 @@ import { AcademicsForm } from "./academics-form";
 import { AcademicsSummary } from "./academics-summary";
 import { DetailsForm } from "./details-form";
 import { DocumentUpload } from "./document-upload";
+import { ResumeUpload } from "../../_components/resume-upload";
 import { JoinCodeForm } from "./join-code-form";
 import { TargetsCard } from "./targets-card";
 
@@ -53,6 +54,18 @@ export default async function ProfilePage() {
           </CardHeader>
           <CardContent>
             <DetailsForm overview={overview} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Resume</CardTitle>
+            <CardDescription>
+              Used when you apply. Companies see it only for jobs you apply to.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ResumeUpload userId={viewer.userId} currentPath={overview.details.resumePath} />
           </CardContent>
         </Card>
 

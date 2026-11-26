@@ -30,6 +30,7 @@ export type StudentOverview = {
     domains: string[];
     links: { github?: string; linkedin?: string; portfolio?: string };
     onboarded: boolean;
+    resumePath: string | null;
   };
   targets: { id: string; companyName: string; role: string | null; assessmentType: string | null; targetDate: string | null }[];
   academics: Academics | null;
@@ -44,7 +45,7 @@ export async function getStudentOverview(supabase: Client, userId: string): Prom
     supabase.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
     supabase
       .from("student_profiles")
-      .select("headline, phone, contact_email, skills, domain_interests, links, onboarded_at")
+      .select("headline, phone, contact_email, skills, domain_interests, links, onboarded_at, resume_path")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -86,6 +87,7 @@ export async function getStudentOverview(supabase: Client, userId: string): Prom
       domains: d?.domain_interests ?? [],
       links: (d?.links ?? {}) as StudentOverview["details"]["links"],
       onboarded: Boolean(d?.onboarded_at),
+      resumePath: d?.resume_path ?? null,
     },
     targets: (targets.data ?? []).map((t) => ({
       id: t.id,
