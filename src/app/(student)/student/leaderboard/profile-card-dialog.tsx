@@ -3,6 +3,7 @@
 import { UserCheckIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { EarnedBadges } from "@/components/achievement-badges";
 import { StreakBadge, XpBadge } from "@/components/status-badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,7 @@ export function ProfileCardDialog({ userId, onClose }: { userId: string | null; 
             <p className="text-sm text-muted-foreground">
               Longest streak: {card.longest_streak} {card.longest_streak === 1 ? "day" : "days"}
             </p>
+            <EarnedBadges badges={card.badges} />
             {!card.is_me && (
               <Button
                 variant={card.following ? "outline" : "default"}

@@ -2,12 +2,14 @@ import { EyeOffIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
+import { BadgeCollection } from "@/components/achievement-badges";
 import { StreakBadge, XpBadge } from "@/components/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { BADGES } from "@/modules/gamification/badges";
 import { levelProgress } from "@/modules/gamification/levels";
 import {
   BOARDS,
@@ -47,7 +49,8 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/stud
     <>
       <PageHeader title="Leaderboard" description="XP comes only from verified activity, never from ticking boxes." />
       <Card>
-        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2">
             <XpBadge xp={summary.xp} />
             <StreakBadge days={summary.current_streak} />
@@ -65,6 +68,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/stud
             Longest streak <span className="font-medium text-foreground tabular-nums">{summary.longest_streak}</span>{" "}
             {summary.longest_streak === 1 ? "day" : "days"}
           </p>
+          </div>
+          <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
+            <span className="text-sm font-medium">
+              Badges <span className="text-muted-foreground tabular-nums">{summary.badges.length}/{BADGES.length}</span>
+            </span>
+            <BadgeCollection badges={summary.badges} tz={viewer.timezone} />
+          </div>
         </CardContent>
       </Card>
       {!visible && (

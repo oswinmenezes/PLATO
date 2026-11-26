@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import type { EarnedBadge } from "./badges";
 
 type Client = SupabaseClient<Database>;
 
@@ -16,11 +17,12 @@ export type XpSummary = {
   today_xp: number;
   current_streak: number;
   longest_streak: number;
+  badges: EarnedBadge[];
 };
 
 export async function getXpSummary(supabase: Client): Promise<XpSummary> {
   const { data } = await supabase.rpc("my_xp_summary");
-  return (data as XpSummary | null) ?? { xp: 0, level: 1, next_level_xp: 100, today_xp: 0, current_streak: 0, longest_streak: 0 };
+  return (data as XpSummary | null) ?? { xp: 0, level: 1, next_level_xp: 100, today_xp: 0, current_streak: 0, longest_streak: 0, badges: [] };
 }
 
 export type BoardRow = {
@@ -55,7 +57,7 @@ export type ProfileCard = {
   xp: number;
   current_streak: number;
   longest_streak: number;
-  badges: string[];
+  badges: EarnedBadge[];
   is_me: boolean;
   following: boolean;
 };
