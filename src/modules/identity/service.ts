@@ -1,0 +1,77 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import type {
+  Aal,
+  AccountType,
+  ApprovalStatus,
+  CompanyRole,
+  OrgRole,
+  Viewer,
+} from "./types";
+
+type Client = SupabaseClient<Database>;
+
+/** PostgREST embeds may type a to-one relation as an array; normalize it. */
+function one<T>(rel: unknown): T {
+  return (Array.isArray(rel) ? rel[0] : rel) as T;
+}
+
+/**
+ * Loads who the signed-in user is and what they belong to.
+ * Runs with the user's own client, so RLS limits it to their own rows.
+ * Returns null if signed out or the profile row is missing.
+ *
+ * Tables come from the Phase 1 migration: profiles, org_members(+organizations),
+ * company_members(+companies).
+ */
+export async function getViewer(supabase: Client): Promise<Viewer | null> {
+  const { data: claimsData, error } = await supabase.auth.getClaims();
+  if (error || !claimsData?.claims?.sub) return null;
+
+  const userId = claimsData.claims.sub;
+  const aal: Aal = claimsData.claims.aal === "aal2" ? "aal2" : "aal1";
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("account_type")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile) return null;
+
+  const accountType = profile.account_type as AccountType;
+  let org: Viewer["org"] = null;
+  let company: Viewer["company"] = null;
+
+  if (accountType === "org_staff") {
+    const { data } = await supabase
+      .from("org_members")
+      .select("organization_id, role, organizations(status)")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (data) {
+      org = {
+        id: data.organization_id as string,
+        role: data.role as OrgRole,
+        status: one<{ status: ApprovalStatus }>(data.organizations).status,
+      };
+    }
+  }
+
+  if (accountType === "company_staff") {
+    const { data } = await supabase
+      .from("company_members")
+      .select("company_id, role, companies(status)")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (data) {
+      company = {
+        id: data.company_id as string,
+        role: data.role as CompanyRole,
+        status: one<{ status: ApprovalStatus }>(data.companies).status,
+      };
+    }
+  }
+
+  return { userId, accountType, aal, org, company };
+}

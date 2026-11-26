@@ -1,0 +1,8 @@
+{
+  "name": "@plato/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zod schemas and types shared by the web app and the Plato Test App.",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}
