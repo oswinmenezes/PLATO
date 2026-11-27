@@ -2,6 +2,7 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { assertAccess } from "@/lib/auth/guards";
 import { echoValues, type FormState } from "@/lib/forms";
 import { fieldErrors } from "@/lib/schemas/request";
@@ -18,6 +19,7 @@ import {
   addTargetCompany,
   completeOnboarding,
   redeemJoinCode,
+  redeemJoinCodeFor,
   removeTargetCompany,
   saveSelfReportedAcademics,
   submitVerificationDocument,
@@ -122,4 +124,17 @@ export async function submitDocumentAction(input: { docType: string; storagePath
   if (!result.ok) return { status: "error", message: result.message };
   refresh();
   return { status: "success", message: result.message };
+}
+
+export async function redeemForOrgAction(orgId: string, code: string): Promise<FormState> {
+  await asStudent();
+  const parsedOrg = z.guid().safeParse(orgId);
+  const parsedCode = joinCodeSchema.safeParse({ code });
+  if (!parsedOrg.success) return { status: "error", fieldErrors: { org: "Choose your organization." } };
+  if (!parsedCode.success) return { status: "error", fieldErrors: fieldErrors(parsedCode.error) };
+  const supabase = await createClient();
+  const r = await redeemJoinCodeFor(supabase, parsedOrg.data, parsedCode.data.code);
+  if (!r.ok) return { status: "error", message: r.message };
+  refresh();
+  return { status: "success", message: r.message };
 }

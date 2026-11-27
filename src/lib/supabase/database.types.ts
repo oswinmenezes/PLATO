@@ -1423,8 +1423,21 @@ export type Database = {
         }[]
       }
       my_xp_summary: { Args: never; Returns: Json }
+      organization_directory: {
+        Args: never
+        Returns: {
+          city: string
+          id: string
+          name: string
+          state: string
+        }[]
+      }
       public_profile_card: { Args: { p_user: string }; Returns: Json }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }
+      redeem_join_code_for: {
+        Args: { p_code: string; p_org: string }
+        Returns: Json
+      }
       regenerate_join_code: { Args: { p_record: string }; Returns: Json }
       register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }

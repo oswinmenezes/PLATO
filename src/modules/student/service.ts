@@ -297,3 +297,19 @@ export async function reviewDocument(
   });
   return error ? { ok: false, message: "Could not save the decision." } : { ok: true };
 }
+
+export type DirectoryOrg = { id: string; name: string; city: string | null; state: string | null };
+
+/** Verified organizations a student can say they belong to (names and places only). */
+export async function getOrganizationDirectory(supabase: Client): Promise<DirectoryOrg[]> {
+  const { data } = await supabase.rpc("organization_directory");
+  return (data ?? []).map((o) => ({ id: o.id, name: o.name, city: o.city, state: o.state }));
+}
+
+/** Join code for the chosen organization (a code for another org is refused generically). */
+export async function redeemJoinCodeFor(supabase: Client, orgId: string, code: string): Promise<Result> {
+  const { data, error } = await supabase.rpc("redeem_join_code_for", { p_org: orgId, p_code: code });
+  if (error || !data) return { ok: false, message: "Something went wrong. Please try again." };
+  const r = data as { ok: boolean; message: string };
+  return r.ok ? { ok: true, message: r.message } : { ok: false, message: r.message };
+}
