@@ -606,6 +606,39 @@ export type Database = {
           },
         ]
       }
+      lesson_progress: {
+        Row: {
+          completed_at: string
+          lesson_id: string
+          student_id: string
+        }
+        Insert: {
+          completed_at?: string
+          lesson_id: string
+          student_id: string
+        }
+        Update: {
+          completed_at?: string
+          lesson_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           category: string
@@ -891,6 +924,176 @@ export type Database = {
           show_on_leaderboards?: boolean
           timezone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      questions: {
+        Row: {
+          correct_index: number
+          created_at: string
+          created_by: string | null
+          difficulty: string
+          explanation: string
+          id: string
+          options: string[]
+          prompt: string
+          source: Database["public"]["Enums"]["question_source"]
+          topic_id: string
+          validation_status: Database["public"]["Enums"]["question_validation"]
+        }
+        Insert: {
+          correct_index: number
+          created_at?: string
+          created_by?: string | null
+          difficulty?: string
+          explanation: string
+          id?: string
+          options: string[]
+          prompt: string
+          source: Database["public"]["Enums"]["question_source"]
+          topic_id: string
+          validation_status?: Database["public"]["Enums"]["question_validation"]
+        }
+        Update: {
+          correct_index?: number
+          created_at?: string
+          created_by?: string | null
+          difficulty?: string
+          explanation?: string
+          id?: string
+          options?: string[]
+          prompt?: string
+          source?: Database["public"]["Enums"]["question_source"]
+          topic_id?: string
+          validation_status?: Database["public"]["Enums"]["question_validation"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "questions_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmap_lessons: {
+        Row: {
+          est_minutes: number
+          id: string
+          key_points: string[]
+          milestone_id: string
+          position: number
+          resources: Json
+          summary: string
+          title: string
+          topic_id: string
+        }
+        Insert: {
+          est_minutes: number
+          id?: string
+          key_points?: string[]
+          milestone_id: string
+          position: number
+          resources?: Json
+          summary: string
+          title: string
+          topic_id: string
+        }
+        Update: {
+          est_minutes?: number
+          id?: string
+          key_points?: string[]
+          milestone_id?: string
+          position?: number
+          resources?: Json
+          summary?: string
+          title?: string
+          topic_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_lessons_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "roadmap_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "roadmap_lessons_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmap_milestones: {
+        Row: {
+          description: string
+          id: string
+          position: number
+          roadmap_id: string
+          title: string
+        }
+        Insert: {
+          description: string
+          id?: string
+          position: number
+          roadmap_id: string
+          title: string
+        }
+        Update: {
+          description?: string
+          id?: string
+          position?: number
+          roadmap_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "roadmap_milestones_roadmap_id_fkey"
+            columns: ["roadmap_id"]
+            isOneToOne: false
+            referencedRelation: "roadmaps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roadmaps: {
+        Row: {
+          created_at: string
+          description: string
+          domain: string
+          id: string
+          is_published: boolean
+          slug: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          domain: string
+          id?: string
+          is_published?: boolean
+          slug: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          domain?: string
+          id?: string
+          is_published?: boolean
+          slug?: string
+          title?: string
         }
         Relationships: []
       }
@@ -1183,6 +1386,42 @@ export type Database = {
           },
         ]
       }
+      student_roadmaps: {
+        Row: {
+          roadmap_id: string
+          started_at: string
+          status: string
+          student_id: string
+        }
+        Insert: {
+          roadmap_id: string
+          started_at?: string
+          status?: string
+          student_id: string
+        }
+        Update: {
+          roadmap_id?: string
+          started_at?: string
+          status?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_roadmaps_roadmap_id_fkey"
+            columns: ["roadmap_id"]
+            isOneToOne: false
+            referencedRelation: "roadmaps"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_roadmaps_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_target_companies: {
         Row: {
           assessment_type: string | null
@@ -1227,6 +1466,128 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topic_check_attempts: {
+        Row: {
+          answers: Json
+          created_at: string
+          id: string
+          passed: boolean
+          score: number
+          student_id: string
+          topic_id: string
+          total: number
+        }
+        Insert: {
+          answers: Json
+          created_at?: string
+          id?: string
+          passed: boolean
+          score: number
+          student_id: string
+          topic_id: string
+          total: number
+        }
+        Update: {
+          answers?: Json
+          created_at?: string
+          id?: string
+          passed?: boolean
+          score?: number
+          student_id?: string
+          topic_id?: string
+          total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_check_attempts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "topic_check_attempts_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topic_mastery: {
+        Row: {
+          last_source: string
+          score: number
+          signals: number
+          student_id: string
+          topic_id: string
+          updated_at: string
+        }
+        Insert: {
+          last_source: string
+          score: number
+          signals?: number
+          student_id: string
+          topic_id: string
+          updated_at?: string
+        }
+        Update: {
+          last_source?: string
+          score?: number
+          signals?: number
+          student_id?: string
+          topic_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_mastery_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "topic_mastery_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topics: {
+        Row: {
+          description: string | null
+          domain: string
+          id: string
+          name: string
+          parent_id: string | null
+        }
+        Insert: {
+          description?: string | null
+          domain: string
+          id: string
+          name: string
+          parent_id?: string | null
+        }
+        Update: {
+          description?: string | null
+          domain?: string
+          id?: string
+          name?: string
+          parent_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topics_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
             referencedColumns: ["id"]
           },
         ]
@@ -1479,9 +1840,21 @@ export type Database = {
           reason: string
         }[]
       }
+      submit_topic_check: {
+        Args: { p_answers: Json; p_topic: string }
+        Returns: Json
+      }
       submit_verification_document: {
         Args: { p_doc_type: string; p_storage_path: string }
         Returns: string
+      }
+      topic_check: {
+        Args: { p_topic: string }
+        Returns: {
+          id: string
+          options: Json
+          prompt: string
+        }[]
       }
       update_student_record: {
         Args: {
@@ -1522,6 +1895,8 @@ export type Database = {
       event_status: "draft" | "published" | "cancelled"
       job_status: "draft" | "open" | "closed"
       org_role: "registrar" | "placement_officer"
+      question_source: "verified" | "ai_generated"
+      question_validation: "pending" | "validated" | "rejected"
       registration_status: "registered" | "cancelled"
       verifier_type: "registrar" | "platform_admin"
     }
@@ -1671,6 +2046,8 @@ export const Constants = {
       event_status: ["draft", "published", "cancelled"],
       job_status: ["draft", "open", "closed"],
       org_role: ["registrar", "placement_officer"],
+      question_source: ["verified", "ai_generated"],
+      question_validation: ["pending", "validated", "rejected"],
       registration_status: ["registered", "cancelled"],
       verifier_type: ["registrar", "platform_admin"],
     },

@@ -2,17 +2,18 @@
 
 import {
   BriefcaseIcon,
+  Building2Icon,
   CalendarDaysIcon,
   CalendarRangeIcon,
-  Building2Icon,
   LayoutDashboardIcon,
-  type LucideIcon,
+  RouteIcon,
   SendIcon,
   ShieldCheckIcon,
   TrophyIcon,
   UserCogIcon,
   UserRoundIcon,
   UsersRoundIcon,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
@@ -37,6 +38,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Student",
     items: [
       { title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true },
+      { title: "Roadmap", url: "/student/roadmap", icon: RouteIcon },
       { title: "Jobs", url: "/student/jobs", icon: BriefcaseIcon },
       { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },

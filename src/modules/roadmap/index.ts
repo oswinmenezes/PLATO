@@ -1,1 +1,2 @@
-// Public API of the roadmap module. Filled in when the module is built (see PLAN.md).
+// Public API of the roadmap module (see PLAN.md, Phase 5).
+export * from "./mastery";
