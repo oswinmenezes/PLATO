@@ -50,11 +50,6 @@ export const targetCompanySchema = z.object({
 });
 export type TargetCompanyInput = z.infer<typeof targetCompanySchema>;
 
-export const onboardingSchema = z.object({
-  domains: z.array(z.enum(DOMAIN_VALUES)).min(1, "Pick at least one career domain.").max(5, "Pick up to 5."),
-  targets: z.array(targetCompanySchema).max(MAX_TARGETS, `Add up to ${MAX_TARGETS} companies.`),
-});
-export type OnboardingInput = z.infer<typeof onboardingSchema>;
 
 const optionalUrl = z.preprocess(
   blankToUndefined,
@@ -74,7 +69,7 @@ export const profileDetailsSchema = z.object({
     .max(1000)
     .transform((s) => [...new Set(s.split(",").map((x) => x.trim()).filter(Boolean))])
     .pipe(z.array(z.string().max(40, "Keep each skill under 40 characters.")).max(50, "Add up to 50 skills.")),
-  domains: z.array(z.enum(DOMAIN_VALUES)).min(1, "Pick at least one career domain.").max(5),
+  domains: z.array(z.enum(DOMAIN_VALUES)).max(5, "Pick up to 5."),
   github: optionalUrl,
   linkedin: optionalUrl,
   portfolio: optionalUrl,

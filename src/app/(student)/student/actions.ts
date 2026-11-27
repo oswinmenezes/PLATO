@@ -9,7 +9,6 @@ import { fieldErrors } from "@/lib/schemas/request";
 import { createClient } from "@/lib/supabase/server";
 import {
   joinCodeSchema,
-  onboardingSchema,
   profileDetailsSchema,
   selfReportedAcademicsSchema,
   submitDocumentSchema,
@@ -17,9 +16,9 @@ import {
 } from "@/modules/student/schemas";
 import {
   addTargetCompany,
-  completeOnboarding,
   redeemJoinCode,
   redeemJoinCodeFor,
+  markOnboarded,
   removeTargetCompany,
   saveSelfReportedAcademics,
   submitVerificationDocument,
@@ -27,31 +26,6 @@ import {
 } from "@/modules/student/service";
 
 const asStudent = () => assertAccess({ accountTypes: ["student"] });
-
-function parseJson(value: FormDataEntryValue | null): unknown {
-  try {
-    return JSON.parse(String(value ?? ""));
-  } catch {
-    return undefined;
-  }
-}
-
-export async function completeOnboardingAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const viewer = await asStudent();
-  const parsed = onboardingSchema.safeParse({
-    domains: formData.getAll("domains"),
-    targets: parseJson(formData.get("targets")) ?? [],
-  });
-  const values = { domains: formData.getAll("domains").join(",") };
-  if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed.error), values };
-
-  const supabase = await createClient();
-  const result = await completeOnboarding(supabase, viewer.userId, parsed.data);
-  if (!result.ok) return { status: "error", message: result.message, values };
-  // The router may hold a cached "/student -> onboarding" redirect from before.
-  revalidatePath("/student", "layout");
-  redirect("/student");
-}
 
 export async function updateDetailsAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const viewer = await asStudent();
@@ -135,6 +109,23 @@ export async function redeemForOrgAction(orgId: string, code: string): Promise<F
   const supabase = await createClient();
   const r = await redeemJoinCodeFor(supabase, parsedOrg.data, parsedCode.data.code);
   if (!r.ok) return { status: "error", message: r.message };
-  refresh();
+  await finishOnboarding();
   return { status: "success", message: r.message };
+}
+
+/** "No affiliation" (or already linked): onboarding done, go to the dashboard. */
+export async function finishOnboardingAction(): Promise<FormState> {
+  await asStudent();
+  await finishOnboarding();
+  return { status: "success" };
+}
+
+async function finishOnboarding(): Promise<never> {
+  const viewer = await asStudent();
+  const ok = await markOnboarded(await createClient(), viewer.userId);
+  if (!ok) throw new Error("Could not finish onboarding");
+  // The router may hold a cached "/student -> /welcome" redirect from before.
+  revalidatePath("/student", "layout");
+  revalidatePath("/welcome");
+  redirect("/student");
 }

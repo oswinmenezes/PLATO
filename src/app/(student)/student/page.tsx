@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "Student dashboard · PLATO" };
 export default async function StudentDashboard() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  if (!(await isOnboarded(supabase, viewer.userId))) redirect("/student/onboarding");
+  if (!(await isOnboarded(supabase, viewer.userId))) redirect("/welcome");
 
   const [overview, jobs, applications, events, xp] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),

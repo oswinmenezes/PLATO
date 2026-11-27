@@ -2,7 +2,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 import type {
-  OnboardingInput,
   ProfileDetailsInput,
   SelfReportedAcademicsInput,
   TargetCompanyInput,
@@ -123,23 +122,6 @@ function targetRows(userId: string, targets: TargetCompanyInput[]) {
     assessment_type: t.assessmentType ?? null,
     target_date: t.targetDate ?? null,
   }));
-}
-
-/** Saves onboarding answers and replaces the target-company list. */
-export async function completeOnboarding(supabase: Client, userId: string, input: OnboardingInput): Promise<Result> {
-  const { error } = await supabase.from("student_profiles").upsert(
-    { user_id: userId, domain_interests: input.domains, onboarded_at: new Date().toISOString() },
-    { onConflict: "user_id" },
-  );
-  if (error) return { ok: false, message: "Could not save your answers. Please try again." };
-
-  const del = await supabase.from("student_target_companies").delete().eq("student_id", userId);
-  if (del.error) return { ok: false, message: "Could not save your target companies." };
-  if (input.targets.length) {
-    const ins = await supabase.from("student_target_companies").insert(targetRows(userId, input.targets));
-    if (ins.error) return { ok: false, message: "Could not save your target companies." };
-  }
-  return { ok: true };
 }
 
 export async function updateProfileDetails(supabase: Client, userId: string, input: ProfileDetailsInput): Promise<Result> {
@@ -312,4 +294,12 @@ export async function redeemJoinCodeFor(supabase: Client, orgId: string, code: s
   if (error || !data) return { ok: false, message: "Something went wrong. Please try again." };
   const r = data as { ok: boolean; message: string };
   return r.ok ? { ok: true, message: r.message } : { ok: false, message: r.message };
+}
+
+/** Onboarding is just the organization question; mark it done. */
+export async function markOnboarded(supabase: Client, userId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("student_profiles")
+    .upsert({ user_id: userId, onboarded_at: new Date().toISOString() }, { onConflict: "user_id" });
+  return !error;
 }

@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { onboardingSchema, profileDetailsSchema, selfReportedAcademicsSchema } from "./schemas";
+import { profileDetailsSchema, selfReportedAcademicsSchema } from "./schemas";
 
 describe("student schemas", () => {
-  it("requires at least one domain and accepts blank optional target fields", () => {
-    expect(onboardingSchema.safeParse({ domains: [], targets: [] }).success).toBe(false);
-    const ok = onboardingSchema.safeParse({
-      domains: ["tech"],
-      targets: [{ companyName: "TCS", role: "", assessmentType: "", targetDate: "" }],
-    });
-    expect(ok.success).toBe(true);
-    expect(ok.data?.targets[0]).toEqual({ companyName: "TCS" });
-  });
-
   it("splits and de-duplicates skills", () => {
     const r = profileDetailsSchema.parse({
       displayName: "Asha",

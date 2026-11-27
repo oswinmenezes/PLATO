@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2Icon, CircleCheckIcon, KeyRoundIcon, UserRoundIcon } from "lucide-react";
+import { ArrowRightIcon, Building2Icon, KeyRoundIcon, UserRoundIcon } from "lucide-react";
 import { useState, useTransition } from "react";
 import { cn } from "cn";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,27 +9,34 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { DirectoryOrg } from "@/modules/student/service";
-import { redeemForOrgAction } from "../actions";
+import { finishOnboardingAction, redeemForOrgAction } from "../actions";
 import { OrgPicker } from "../../_components/org-picker";
 
 type Choice = "member" | "independent" | null;
 
-/** Step 1 of onboarding: are you part of an organization? */
+/** The whole of student onboarding: are you part of an organization? */
 export function OrganizationStep({ orgs, linkedTo }: { orgs: DirectoryOrg[]; linkedTo: string | null }) {
   const [choice, setChoice] = useState<Choice>(null);
   const [org, setOrg] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<{ org?: string; code?: string; form?: string }>({});
   const [pending, start] = useTransition();
+  const finish = () => start(async () => void (await finishOnboardingAction()));
 
   if (linkedTo) {
     return (
-      <Alert>
-        <CircleCheckIcon />
-        <AlertDescription>
-          You&apos;re linked to <span className="font-medium text-foreground">{linkedTo}</span> and your academics are verified.
-        </AlertDescription>
-      </Alert>
+      <div className="flex flex-col gap-4">
+        <Alert>
+          <Building2Icon />
+          <AlertDescription>
+            You&apos;re linked to <span className="font-medium text-foreground">{linkedTo}</span> and your academics are verified.
+          </AlertDescription>
+        </Alert>
+        <Button className="w-fit" onClick={finish} disabled={pending}>
+          {pending ? <Spinner /> : <ArrowRightIcon />}
+          Go to my dashboard
+        </Button>
+      </div>
     );
   }
 
@@ -59,6 +66,19 @@ export function OrganizationStep({ orgs, linkedTo }: { orgs: DirectoryOrg[]; lin
         {option("independent", "No affiliation", "Prepare on your own. You can join an organization later.", UserRoundIcon)}
       </div>
 
+      {choice === "independent" && (
+        <div className="flex flex-col gap-3 rounded-lg border p-4">
+          <p className="text-sm text-muted-foreground">
+            You can browse jobs and practise right away. To apply, get your academics verified from your
+            profile (upload a document), or add your organization&apos;s join code later.
+          </p>
+          <Button className="w-fit" onClick={finish} disabled={pending}>
+            {pending ? <Spinner /> : <ArrowRightIcon />}
+            Continue without an organization
+          </Button>
+        </div>
+      )}
+
       {choice === "member" && (
         <form
           className="flex flex-col gap-4 rounded-lg border p-4"
@@ -68,7 +88,7 @@ export function OrganizationStep({ orgs, linkedTo }: { orgs: DirectoryOrg[]; lin
             if (!org) return setErrors({ org: "Choose your organization." });
             start(async () => {
               const r = await redeemForOrgAction(org, code);
-              if (r.status === "error") {
+              if (r?.status === "error") {
                 setErrors({ org: r.fieldErrors?.org, code: r.fieldErrors?.code, form: r.message });
               }
             });
@@ -94,7 +114,9 @@ export function OrganizationStep({ orgs, linkedTo }: { orgs: DirectoryOrg[]; lin
             {errors.code ? (
               <FieldError>{errors.code}</FieldError>
             ) : (
-              <FieldDescription>Your placement cell emails it to you. No code yet? Choose &quot;No affiliation&quot; and add it later from your profile.</FieldDescription>
+              <FieldDescription>
+                Your placement cell emails it to you. No code yet? Choose &quot;No affiliation&quot; and add it later from your profile.
+              </FieldDescription>
             )}
           </Field>
           {errors.form && (
@@ -104,7 +126,7 @@ export function OrganizationStep({ orgs, linkedTo }: { orgs: DirectoryOrg[]; lin
           )}
           <Button type="submit" className="w-fit" disabled={pending}>
             {pending ? <Spinner /> : <KeyRoundIcon />}
-            Link my organization
+            Link and continue
           </Button>
         </form>
       )}
