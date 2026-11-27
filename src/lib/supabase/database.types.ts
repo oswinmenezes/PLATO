@@ -451,6 +451,50 @@ export type Database = {
           },
         ]
       }
+      external_profiles: {
+        Row: {
+          created_at: string
+          handle: string
+          last_checked_at: string | null
+          last_fetched_at: string | null
+          platform: string
+          stats: Json | null
+          student_id: string
+          verified_at: string | null
+          verify_token: string
+        }
+        Insert: {
+          created_at?: string
+          handle: string
+          last_checked_at?: string | null
+          last_fetched_at?: string | null
+          platform: string
+          stats?: Json | null
+          student_id: string
+          verified_at?: string | null
+          verify_token?: string
+        }
+        Update: {
+          created_at?: string
+          handle?: string
+          last_checked_at?: string | null
+          last_fetched_at?: string | null
+          platform?: string
+          stats?: Json | null
+          student_id?: string
+          verified_at?: string | null
+          verify_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "external_profiles_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -610,16 +654,19 @@ export type Database = {
         Row: {
           completed_at: string
           lesson_id: string
+          source: string
           student_id: string
         }
         Insert: {
           completed_at?: string
           lesson_id: string
+          source?: string
           student_id: string
         }
         Update: {
           completed_at?: string
           lesson_id?: string
+          source?: string
           student_id?: string
         }
         Relationships: [
@@ -988,10 +1035,12 @@ export type Database = {
         Row: {
           est_minutes: number
           id: string
+          is_optional: boolean
           key_points: string[]
           milestone_id: string
           position: number
           resources: Json
+          subtopics: string[]
           summary: string
           title: string
           topic_id: string
@@ -999,10 +1048,12 @@ export type Database = {
         Insert: {
           est_minutes: number
           id?: string
+          is_optional?: boolean
           key_points?: string[]
           milestone_id: string
           position: number
           resources?: Json
+          subtopics?: string[]
           summary: string
           title: string
           topic_id: string
@@ -1010,10 +1061,12 @@ export type Database = {
         Update: {
           est_minutes?: number
           id?: string
+          is_optional?: boolean
           key_points?: string[]
           milestone_id?: string
           position?: number
           resources?: Json
+          subtopics?: string[]
           summary?: string
           title?: string
           topic_id?: string
@@ -1096,6 +1149,98 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      skill_badge_applications: {
+        Row: {
+          applied_at: string
+          badge_slug: string
+          id: string
+          status: string
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          applied_at?: string
+          badge_slug: string
+          id?: string
+          status?: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          applied_at?: string
+          badge_slug?: string
+          id?: string
+          status?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skill_badge_applications_badge_slug_fkey"
+            columns: ["badge_slug"]
+            isOneToOne: false
+            referencedRelation: "skill_badges"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "skill_badge_applications_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      skill_badges: {
+        Row: {
+          description: string
+          icon: string
+          is_active: boolean
+          minutes: number
+          name: string
+          pass_percent: number
+          question_count: number
+          roadmap_slug: string | null
+          slug: string
+          sort: number
+          topic_ids: string[]
+        }
+        Insert: {
+          description: string
+          icon: string
+          is_active?: boolean
+          minutes: number
+          name: string
+          pass_percent: number
+          question_count: number
+          roadmap_slug?: string | null
+          slug: string
+          sort?: number
+          topic_ids?: string[]
+        }
+        Update: {
+          description?: string
+          icon?: string
+          is_active?: boolean
+          minutes?: number
+          name?: string
+          pass_percent?: number
+          question_count?: number
+          roadmap_slug?: string | null
+          slug?: string
+          sort?: number
+          topic_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skill_badges_roadmap_slug_fkey"
+            columns: ["roadmap_slug"]
+            isOneToOne: false
+            referencedRelation: "roadmaps"
+            referencedColumns: ["slug"]
+          },
+        ]
       }
       student_academics: {
         Row: {

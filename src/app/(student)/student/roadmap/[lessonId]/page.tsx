@@ -6,11 +6,12 @@ import { z } from "zod";
 import { PageHeader } from "@/components/dashboard-shell";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getLesson } from "@/modules/roadmap/service";
-import { LessonStateBadge, MasteryBadge } from "../mastery-badge";
+import { LearnedButton } from "../learned-button";
+import { MasteryBadge } from "../mastery-badge";
 import { StartRoadmapButton } from "../start-roadmap-button";
 import { TopicCheck } from "./topic-check";
 
@@ -26,7 +27,7 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Link href="/student/roadmap" className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={`/student/roadmap?r=${lesson.roadmapSlug}`} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-4" />
           {lesson.roadmapTitle} · {lesson.milestone.position}. {lesson.milestone.title}
         </Link>
@@ -34,7 +35,6 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
           <PageHeader title={lesson.title} description={lesson.summary} />
           <div className="flex shrink-0 items-center gap-2 pt-1">
             {lesson.mastery && <MasteryBadge level={lesson.mastery.level} />}
-            <LessonStateBadge done={lesson.done} mastery={null} />
           </div>
         </div>
       </div>
@@ -43,14 +43,38 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
         <Alert>
           <InfoIcon />
           <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Start this roadmap to track lessons and earn XP for completing them.</span>
-            <StartRoadmapButton roadmapId={lesson.roadmapId} label="Start roadmap" />
+            <span>Follow this roadmap to see your next topic on the dashboard. Your progress is saved either way.</span>
+            <StartRoadmapButton roadmapId={lesson.roadmapId} label="Follow roadmap" />
           </AlertDescription>
         </Alert>
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="flex flex-col gap-4 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>What to learn</CardTitle>
+              <CardDescription>Work through these, using the resources alongside.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ol className="grid gap-2 sm:grid-cols-2">
+                {lesson.subtopics.map((s, i) => (
+                  <li key={s} className="flex items-start gap-3 rounded-md border p-3 text-sm">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary tabular-nums">
+                      {i + 1}
+                    </span>
+                    {s}
+                  </li>
+                ))}
+              </ol>
+            </CardContent>
+            <CardFooter className="flex-wrap gap-2">
+              <LearnedButton lessonId={lesson.id} progress={lesson.progress} />
+              {lesson.progress !== "check" && (
+                <span className="text-sm text-muted-foreground">Marking learned earns no XP. Pass the check below to earn it.</span>
+              )}
+            </CardFooter>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Key points</CardTitle>
@@ -63,7 +87,7 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
               </ul>
             </CardContent>
           </Card>
-          <TopicCheck topicId={lesson.topicId} done={lesson.done} />
+          <TopicCheck topicId={lesson.topicId} done={lesson.progress === "check"} />
         </div>
 
         <div className="flex flex-col gap-4">
@@ -74,7 +98,7 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
             <CardContent className="flex flex-col gap-3 text-sm">
               <p className="flex items-center gap-2">
                 <ClockIcon className="size-4 text-muted-foreground" />
-                About {lesson.estMinutes} minutes of study
+                About {lesson.estMinutes} minutes of study{lesson.optional ? " · optional topic" : ""}
               </p>
               {lesson.lastAttempt && (
                 <p className="text-muted-foreground">
@@ -86,7 +110,7 @@ export default async function LessonPage({ params }: PageProps<"/student/roadmap
           {lesson.resources.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Study resources</CardTitle>
+                <CardTitle>Free resources</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="flex flex-col gap-2 text-sm">

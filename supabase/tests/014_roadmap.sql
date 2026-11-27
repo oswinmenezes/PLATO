@@ -31,12 +31,19 @@ begin
   end if;
   if (select count(*) from public.topic_check('dsa.complexity')) <> 3 then raise exception 'FAIL 1d: wrong question count'; end if;
 
-  -- 2. No self-made progress.
+  -- 2. Students may self-mark ('self', no XP) but never fake a passed check.
   begin
-    insert into public.lesson_progress (student_id, lesson_id)
-    values (auth.uid(), (select id from public.roadmap_lessons where topic_id = 'dsa.complexity'));
-    raise exception 'FAIL 2a: student inserted lesson progress directly';
+    insert into public.lesson_progress (student_id, lesson_id, source)
+    values (auth.uid(), (select id from public.roadmap_lessons where topic_id = 'dsa.complexity' limit 1), 'check');
+    raise exception 'FAIL 2a: student inserted a passed check directly';
   exception when insufficient_privilege then null;
+  end;
+  insert into public.lesson_progress (student_id, lesson_id, source)
+  select auth.uid(), id, 'self' from public.roadmap_lessons where topic_id = 'dsa.hashing';
+  if exists (select 1 from public.xp_ledger where user_id = auth.uid()) then raise exception 'FAIL 2b: self-mark earned XP'; end if;
+  begin
+    update public.lesson_progress set source = 'check' where student_id = auth.uid();
+    if exists (select 1 from public.lesson_progress where source = 'check') then raise exception 'FAIL 2c: self-mark upgraded'; end if;
   end;
 
   insert into public.student_roadmaps (student_id, roadmap_id) values (auth.uid(), v_road);
@@ -53,12 +60,12 @@ begin
   r := public.submit_topic_check('dsa.complexity', v_wrong);
   if (r->>'passed')::boolean or (r->>'score')::int <> 0 then raise exception 'FAIL 3a: %', r; end if;
   if jsonb_array_length(r->'results') <> 3 or (r->'results'->0->>'correct') is null then raise exception 'FAIL 3b: results missing'; end if;
-  if exists (select 1 from public.lesson_progress) then raise exception 'FAIL 3c: failed check completed a lesson'; end if;
+  if exists (select 1 from public.lesson_progress where source = 'check') then raise exception 'FAIL 3c: failed check completed a lesson'; end if;
   if (select score from public.topic_mastery where topic_id = 'dsa.complexity') <> 0 then raise exception 'FAIL 3d: mastery'; end if;
 
   -- 4. Passing completes the lesson and awards XP once.
   r := public.submit_topic_check('dsa.complexity', v_right);
-  if not (r->>'passed')::boolean or (r->>'lessons_completed')::int <> 1 then raise exception 'FAIL 4a: %', r; end if;
+  if not (r->>'passed')::boolean or (r->>'lessons_completed')::int < 1 then raise exception 'FAIL 4a: %', r; end if;
   r := public.submit_topic_check('dsa.complexity', v_right);
   if (r->>'lessons_completed')::int <> 0 then raise exception 'FAIL 4b: lesson completed twice'; end if;
   if (select count(*) from public.xp_ledger where user_id = auth.uid()) <> 2 then

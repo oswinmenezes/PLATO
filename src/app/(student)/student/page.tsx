@@ -46,7 +46,7 @@ export default async function StudentDashboard() {
     getXpSummary(supabase),
     getRoadmapOverview(supabase, viewer.userId),
   ]);
-  const road = roadmap.active;
+  const road = roadmap.followingSlug ? roadmap.view : null;
   const tz = viewer.timezone;
   const openJobs = jobs.filter((j) => j.acceptingApplications);
   const eligibleOpen = openJobs.filter((j) => j.eligibility.eligible && !j.applicationStatus);
@@ -95,7 +95,7 @@ export default async function StudentDashboard() {
                         <span className="font-medium">{road.next.title}</span>
                       </>
                     ) : (
-                      <span className="font-medium">Roadmap complete</span>
+                      <span className="font-medium">Every topic learned</span>
                     )}
                   </span>
                   <span className="shrink-0 tabular-nums text-muted-foreground">{road.percent}%</span>

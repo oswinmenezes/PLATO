@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AwardIcon,
   BriefcaseIcon,
   Building2Icon,
   CalendarDaysIcon,
@@ -43,6 +44,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
       { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
       { title: "Calendar", url: "/student/calendar", icon: CalendarRangeIcon },
+      { title: "Badges", url: "/student/badges", icon: AwardIcon },
       { title: "Leaderboard", url: "/student/leaderboard", icon: TrophyIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],

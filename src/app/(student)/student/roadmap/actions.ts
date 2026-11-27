@@ -7,6 +7,7 @@ import type { FormState } from "@/lib/forms";
 import { createClient } from "@/lib/supabase/server";
 import {
   getTopicCheck,
+  setSelfDone,
   startRoadmap,
   submitTopicCheck,
   type CheckQuestion,
@@ -48,4 +49,15 @@ export async function submitCheckAction(
     revalidatePath("/student");
   }
   return r;
+}
+
+export async function setLearnedAction(lessonId: string, done: boolean): Promise<FormState> {
+  const viewer = await asStudent();
+  const id = z.guid().safeParse(lessonId);
+  if (!id.success) return { status: "error", message: "Unknown topic." };
+  const ok = await setSelfDone(await createClient(), viewer.userId, id.data, Boolean(done));
+  if (!ok) return { status: "error", message: "Could not save. Please try again." };
+  revalidatePath("/student/roadmap", "layout");
+  revalidatePath("/student");
+  return { status: "success" };
 }

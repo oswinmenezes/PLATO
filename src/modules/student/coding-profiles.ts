@@ -1,0 +1,212 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { Database, Json } from "@/lib/supabase/database.types";
+
+type Client = SupabaseClient<Database>;
+
+export const PLATFORMS = ["leetcode", "github"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+export const HANDLE_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}$/;
+
+export type LeetCodeStats = {
+  solved: { all: number; easy: number; medium: number; hard: number };
+  ranking: number | null;
+  contest: { rating: number; attended: number } | null;
+};
+export type GitHubStats = { repos: number; followers: number; stars: number; languages: { name: string; repos: number }[] };
+
+export type CodingProfile = {
+  platform: Platform;
+  handle: string;
+  token: string;
+  verifiedAt: string | null;
+  fetchedAt: string | null;
+  stats: LeetCodeStats | GitHubStats | null;
+};
+
+type Fetched<S> = { ok: true; bio: string; stats: S } | { ok: false; reason: "not_found" | "unavailable" };
+
+const TIMEOUT = 8000;
+const UA = "PLATO placement platform";
+
+async function fetchLeetCode(handle: string): Promise<Fetched<LeetCodeStats>> {
+  try {
+    const res = await fetch("https://leetcode.com/graphql", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Referer: "https://leetcode.com", "User-Agent": UA },
+      body: JSON.stringify({
+        query: `query($u: String!) {
+          matchedUser(username: $u) {
+            profile { aboutMe ranking }
+            submitStatsGlobal { acSubmissionNum { difficulty count } }
+          }
+          userContestRanking(username: $u) { rating attendedContestsCount }
+        }`,
+        variables: { u: handle },
+      }),
+      signal: AbortSignal.timeout(TIMEOUT),
+      cache: "no-store",
+    });
+    if (!res.ok) return { ok: false, reason: "unavailable" };
+    const json = (await res.json()) as {
+      data?: {
+        matchedUser: null | {
+          profile: { aboutMe: string | null; ranking: number | null };
+          submitStatsGlobal: { acSubmissionNum: { difficulty: string; count: number }[] };
+        };
+        userContestRanking: null | { rating: number; attendedContestsCount: number };
+      };
+    };
+    const u = json.data?.matchedUser;
+    if (!u) return { ok: false, reason: "not_found" };
+    const n = (d: string) => u.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === d)?.count ?? 0;
+    const c = json.data?.userContestRanking;
+    return {
+      ok: true,
+      bio: u.profile.aboutMe ?? "",
+      stats: {
+        solved: { all: n("All"), easy: n("Easy"), medium: n("Medium"), hard: n("Hard") },
+        ranking: u.profile.ranking ?? null,
+        contest: c && c.attendedContestsCount > 0 ? { rating: Math.round(c.rating), attended: c.attendedContestsCount } : null,
+      },
+    };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": UA };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  try {
+    const user = await fetch(`https://api.github.com/users/${encodeURIComponent(handle)}`, {
+      headers,
+      signal: AbortSignal.timeout(TIMEOUT),
+      cache: "no-store",
+    });
+    if (user.status === 404) return { ok: false, reason: "not_found" };
+    if (!user.ok) return { ok: false, reason: "unavailable" };
+    const u = (await user.json()) as { bio: string | null; public_repos: number; followers: number; type: string };
+    if (u.type !== "User") return { ok: false, reason: "not_found" };
+    const reposRes = await fetch(`https://api.github.com/users/${encodeURIComponent(handle)}/repos?per_page=100&type=owner&sort=pushed`, {
+      headers,
+      signal: AbortSignal.timeout(TIMEOUT),
+      cache: "no-store",
+    });
+    const repos = reposRes.ok ? ((await reposRes.json()) as { fork: boolean; stargazers_count: number; language: string | null }[]) : [];
+    const own = repos.filter((r) => !r.fork);
+    const langs = new Map<string, number>();
+    for (const r of own) if (r.language) langs.set(r.language, (langs.get(r.language) ?? 0) + 1);
+    return {
+      ok: true,
+      bio: u.bio ?? "",
+      stats: {
+        repos: u.public_repos,
+        followers: u.followers,
+        stars: own.reduce((s, r) => s + r.stargazers_count, 0),
+        languages: [...langs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, repos: n })),
+      },
+    };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+const fetchProfile = (platform: Platform, handle: string) => (platform === "leetcode" ? fetchLeetCode(handle) : fetchGitHub(handle));
+
+export async function getCodingProfiles(supabase: Client, userId: string): Promise<CodingProfile[]> {
+  const { data } = await supabase
+    .from("external_profiles")
+    .select("platform, handle, verify_token, verified_at, last_fetched_at, stats")
+    .eq("student_id", userId);
+  return (data ?? []).map((r) => ({
+    platform: r.platform as Platform,
+    handle: r.handle,
+    token: r.verify_token,
+    verifiedAt: r.verified_at,
+    fetchedAt: r.last_fetched_at,
+    stats: r.verified_at ? (r.stats as CodingProfile["stats"]) : null,
+  }));
+}
+
+type Result = { ok: boolean; message: string };
+
+export async function saveHandle(supabase: Client, userId: string, platform: Platform, handle: string): Promise<Result> {
+  const { error } = await supabase
+    .from("external_profiles")
+    .upsert({ student_id: userId, platform, handle }, { onConflict: "student_id,platform" });
+  return error ? { ok: false, message: "Could not save that username." } : { ok: true, message: "Saved. Now add the code to your bio and verify." };
+}
+
+export async function removeProfile(supabase: Client, userId: string, platform: Platform): Promise<Result> {
+  const { error } = await supabase.from("external_profiles").delete().eq("student_id", userId).eq("platform", platform);
+  return error ? { ok: false, message: "Could not remove it." } : { ok: true, message: "Removed." };
+}
+
+const UNAVAILABLE = "Couldn't reach the site right now. Try again in a minute.";
+const NAME = { leetcode: "LeetCode", github: "GitHub" } as const;
+
+/**
+ * Ownership check: the Plato code must appear in the account's public bio.
+ * Only then does trusted server code (service role) mark it verified and
+ * store stats. The student's own client can never set these columns.
+ */
+export async function verifyProfile(supabase: Client, userId: string, platform: Platform): Promise<Result> {
+  const { data: row } = await supabase
+    .from("external_profiles")
+    .select("handle, verify_token, verified_at, last_checked_at")
+    .eq("student_id", userId)
+    .eq("platform", platform)
+    .maybeSingle();
+  if (!row) return { ok: false, message: "Add your username first." };
+  if (row.verified_at) return { ok: true, message: "Already verified." };
+  if (row.last_checked_at && Date.now() - new Date(row.last_checked_at).getTime() < 15_000) {
+    return { ok: false, message: "Please wait a few seconds before checking again." };
+  }
+
+  const admin = createAdminClient();
+  type Patch = Database["public"]["Tables"]["external_profiles"]["Update"];
+  const update = (patch: Patch) =>
+    admin.from("external_profiles").update(patch).eq("student_id", userId).eq("platform", platform).eq("handle", row.handle);
+  const now = new Date().toISOString();
+  const found = await fetchProfile(platform, row.handle);
+  if (!found.ok) {
+    await update({ last_checked_at: now });
+    return { ok: false, message: found.reason === "not_found" ? `No ${NAME[platform]} account called “${row.handle}”.` : UNAVAILABLE };
+  }
+  if (!found.bio.toLowerCase().includes(row.verify_token.toLowerCase())) {
+    await update({ last_checked_at: now });
+    return {
+      ok: false,
+      message: `We couldn't find ${row.verify_token} in your ${NAME[platform]} bio yet. Save your bio there, wait a moment and try again.`,
+    };
+  }
+  const { error } = await update({ verified_at: now, stats: found.stats as unknown as Json, last_fetched_at: now, last_checked_at: now });
+  if (error?.code === "23505") return { ok: false, message: `This ${NAME[platform]} account is already verified by another Plato user.` };
+  if (error) return { ok: false, message: "Could not save the verification. Please try again." };
+  return { ok: true, message: `${NAME[platform]} verified. You can remove the code from your bio now.` };
+}
+
+/** Re-fetch stats for a verified account (at most every 10 minutes). */
+export async function refreshProfile(supabase: Client, userId: string, platform: Platform): Promise<Result> {
+  const { data: row } = await supabase
+    .from("external_profiles")
+    .select("handle, verified_at, last_fetched_at")
+    .eq("student_id", userId)
+    .eq("platform", platform)
+    .maybeSingle();
+  if (!row?.verified_at) return { ok: false, message: "Verify the account first." };
+  if (row.last_fetched_at && Date.now() - new Date(row.last_fetched_at).getTime() < 10 * 60_000) {
+    return { ok: false, message: "Stats were updated less than 10 minutes ago." };
+  }
+  const found = await fetchProfile(platform, row.handle);
+  if (!found.ok) return { ok: false, message: found.reason === "not_found" ? "That account no longer exists." : UNAVAILABLE };
+  const { error } = await createAdminClient()
+    .from("external_profiles")
+    .update({ stats: found.stats as unknown as Json, last_fetched_at: new Date().toISOString() })
+    .eq("student_id", userId)
+    .eq("platform", platform)
+    .eq("handle", row.handle);
+  return error ? { ok: false, message: "Could not update stats." } : { ok: true, message: "Stats updated." };
+}

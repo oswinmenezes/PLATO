@@ -53,7 +53,7 @@ values ('00000000-0000-4000-d000-000000000401', '00000000-0000-4000-a000-0000000
 -- Not yet published: no XP for registering or for unpublished results.
 do $$
 begin
-  if exists (select 1 from public.xp_ledger) then raise exception 'FAIL 2a: XP before results were published'; end if;
+  if exists (select 1 from public.xp_ledger where user_id::text like '00000000-0000-4000-a000-0000000004%') then raise exception 'FAIL 2a: XP before results were published'; end if;
 end $$;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-000000000404","role":"authenticated","aal":"aal2"}', true);

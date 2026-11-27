@@ -17,6 +17,8 @@ import { DocumentUpload } from "./document-upload";
 import { ResumeUpload } from "../../_components/resume-upload";
 import { JoinCodeForm } from "./join-code-form";
 import { LeaderboardPrivacy } from "./leaderboard-privacy";
+import { getCodingProfiles } from "@/modules/student/coding-profiles";
+import { CodingProfiles } from "./coding-profiles";
 import { TargetsCard } from "./targets-card";
 
 export const metadata: Metadata = { title: "My profile · PLATO" };
@@ -24,9 +26,10 @@ export const metadata: Metadata = { title: "My profile · PLATO" };
 export default async function ProfilePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const [overview, onBoards] = await Promise.all([
+  const [overview, onBoards, coding] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),
     getLeaderboardVisibility(supabase, viewer.userId),
+    getCodingProfiles(supabase, viewer.userId),
   ]);
 
   return (
@@ -59,6 +62,19 @@ export default async function ProfilePage() {
           </CardHeader>
           <CardContent>
             <DetailsForm overview={overview} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Coding profiles</CardTitle>
+            <CardDescription>
+              Link LeetCode and GitHub. We check the account is yours with a code in your bio, then show your stats. Verified
+              profiles can later count as evidence for Plato recommendations.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CodingProfiles profiles={coding} tz={viewer.timezone} />
           </CardContent>
         </Card>
 

@@ -36,10 +36,10 @@ export function TopicCheck({ topicId, done }: { topicId: string; done: boolean }
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ClipboardCheckIcon className="size-4 text-primary" />
-            Topic check
+            Test yourself (optional)
           </CardTitle>
           <CardDescription>
-            A few quick questions. Get two thirds right to {done ? "refresh your mastery" : "complete this lesson and earn XP"}.
+            Three quick questions. Get two right to {done ? "refresh your mastery" : "prove this topic and earn XP"}.
             Unlimited retakes.
           </CardDescription>
         </CardHeader>
@@ -76,7 +76,7 @@ export function TopicCheck({ topicId, done }: { topicId: string; done: boolean }
             <AlertDescription>
               {result.passed
                 ? result.lessonsCompleted > 0
-                  ? "Lesson complete. XP added to your total."
+                  ? "Topic proven. XP added to your total."
                   : "Nice. Your topic mastery has been updated."
                 : "Read the explanations below, revise the key points, and try again."}
             </AlertDescription>

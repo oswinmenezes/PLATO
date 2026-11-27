@@ -175,6 +175,8 @@ The student's daily home. Plato plans the study routine; the student follows it.
   - Students can **follow** others; the Following tab shows friends' streaks and ranks.
   - **Privacy**: `show_on_leaderboards` setting, default on, showing display name and avatar only. Turning it off hides the student from boards and cards but keeps their own rank visible to them.
   - Rankings are derived from `xp_ledger` (nothing stored twice) and use the student's local day for streaks.
+- **Skill badges** (decided 2026-11-27): a catalogue of skill badges (for example DSA fundamentals, CS core, Python for data, Cloud fundamentals, Containers and Kubernetes), each earned by passing a timed MCQ badge test. Students **apply on the web** (Badges page shows readiness from related topic checks); **the badge test itself runs in the Plato Test App (Phase 7)**, like every scored MCQ test. Results come only from the server (students can apply or withdraw, never mark a badge passed).
+- **Coding profiles** (decided 2026-11-27, pulled forward from Phase 7): students link LeetCode and GitHub. **Verify first**: stats are shown only after the student proves ownership by placing a Plato code in the account's public bio; only trusted server code may mark a profile verified or store stats. One verified owner per external account. These verified profiles are the evidence source for Plato recommendations later.
 
 ### AI rules
 - Questions carry `source` (`verified` | `ai_generated`) and a validation status. Generated answers must be validated before use.
@@ -298,7 +300,7 @@ Build in this order, each with real DB:
 ### Phase 5: P1 modules
 Order: **Career Roadmap + Study Planner → Mock Interviews (with post-interview suggestions) → Aptitude Quizzes → Smart Practice**.
 - **Study Planner**: built right after the roadmap, as specified in section 1: plan generation, Today's work, mark done, auto-complete, nightly replan, "I'm behind" button, check-in prompts (missed-task and weekly), and the full **My plan** page with draft preview and plan history.
-- **Roadmap**: Tech domain first (Consulting and Legal need domain experts). Topics, milestones, lightweight topic checks, completion %, adapts from checks, interviews and quizzes via shared topic IDs.
+- **Roadmap**: Tech domain first (Consulting and Legal need domain experts). **Four tech roadmaps** (decided 2026-11-27): Software engineering, AI/ML engineer, Cloud engineer, DevOps engineer. Shown as a **visual path** (milestones → topic nodes) with "what to learn" subtopics and free resources per topic; topics can be optional. Students **mark topics learned themselves (no XP)**; the lightweight **topic check is optional ("test yourself")** and is the only way to earn roadmap XP. Topics are shared across roadmaps, so progress carries over. Completion %, adapts from checks, interviews and quizzes via shared topic IDs.
 - **Mock Interviews**: start any time, text first (voice later), types technical/HR/behavioral/domain/resume/company, per-question scores, strengths/weaknesses, history, feedback tagged to topic IDs, labelled AI-generated, **post-interview suggestions that feed Today's work**.
 - **Aptitude Quizzes** (web, practice only; scored tests run in the Test App): always open, no schedule or registration, pick topic + difficulty, unlimited retakes, `quiz_attempts` stored, prefer unseen questions, topic-wise results with explanations.
 - **Smart Practice**: company + role + assessment + difficulty, verified questions first then AI-generated, validated answers, adaptive next quiz from weak topics, multiple target companies.
@@ -334,7 +336,7 @@ Order: **Career Roadmap + Study Planner → Mock Interviews (with post-interview
 A separate Windows desktop app **only for conducting MCQ tests**. Built after the web platform is stable. Mock interviews are **not** part of it.
 
 **What runs in it**
-- Company assessments, college contests, **weekly contests** (including Plato's weekly coding challenge), and the Plato qualifier test. All MCQ.
+- Company assessments, college contests, **weekly contests** (including Plato's weekly coding challenge), the Plato qualifier test, and **skill badge tests** (students apply on the web from Phase 5). All MCQ.
 - **Not in it**: practice quizzes (aptitude, Smart Practice), which stay on the web and feed Today's work. **Mock interviews and weekly mock sessions** also stay on the web.
 
 **Stack and approach**
