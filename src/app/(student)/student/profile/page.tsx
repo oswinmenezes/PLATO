@@ -38,7 +38,7 @@ export default async function ProfilePage() {
         title="My profile"
         description="Your details are editable. Academic records are locked once verified."
       />
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">

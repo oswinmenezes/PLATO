@@ -66,8 +66,10 @@ begin
   -- 4. Passing completes the lesson and awards XP once.
   r := public.submit_topic_check('dsa.complexity', v_right);
   if not (r->>'passed')::boolean or (r->>'lessons_completed')::int < 1 then raise exception 'FAIL 4a: %', r; end if;
+  if (r->>'xp_awarded')::int <> 25 or (r->>'xp_total')::int <> 25 then raise exception 'FAIL 4e: xp report %', r; end if;
   r := public.submit_topic_check('dsa.complexity', v_right);
   if (r->>'lessons_completed')::int <> 0 then raise exception 'FAIL 4b: lesson completed twice'; end if;
+  if (r->>'xp_awarded')::int <> 0 then raise exception 'FAIL 4f: repeat reported XP %', r; end if;
   if (select count(*) from public.xp_ledger where user_id = auth.uid()) <> 2 then
     raise exception 'FAIL 4c: expected 2 XP rows (lesson + topic), got %', (select count(*) from public.xp_ledger where user_id = auth.uid());
   end if;

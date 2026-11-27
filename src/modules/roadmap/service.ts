@@ -260,6 +260,8 @@ export type CheckResult = {
   total: number;
   passed: boolean;
   lessonsCompleted: number;
+  xpAwarded: number;
+  xpTotal: number;
   results: { id: string; chosen: number | null; correct: number; explanation: string }[];
 };
 
@@ -272,6 +274,25 @@ export async function submitTopicCheck(
   if (error || !data) {
     return { ok: false, message: error?.code === "54000" ? "Too many attempts. Take a break and try again later." : "Could not grade your check. Please try again." };
   }
-  const r = data as { score: number; total: number; passed: boolean; lessons_completed: number; results: CheckResult["results"] };
-  return { ok: true, result: { score: r.score, total: r.total, passed: r.passed, lessonsCompleted: r.lessons_completed, results: r.results } };
+  const r = data as {
+    score: number;
+    total: number;
+    passed: boolean;
+    lessons_completed: number;
+    xp_awarded?: number;
+    xp_total?: number;
+    results: CheckResult["results"];
+  };
+  return {
+    ok: true,
+    result: {
+      score: r.score,
+      total: r.total,
+      passed: r.passed,
+      lessonsCompleted: r.lessons_completed,
+      xpAwarded: Number(r.xp_awarded ?? 0),
+      xpTotal: Number(r.xp_total ?? 0),
+      results: r.results,
+    },
+  };
 }

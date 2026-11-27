@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import type { CheckQuestion, CheckResult } from "@/modules/roadmap/service";
+import { showXpGain } from "@/components/xp-gain";
 import { loadCheckAction, submitCheckAction } from "../actions";
 
 /** Short MCQ check, graded on the server. Answers are shown only after submitting. */
@@ -75,8 +76,8 @@ export function TopicCheck({ topicId, done }: { topicId: string; done: boolean }
             </AlertTitle>
             <AlertDescription>
               {result.passed
-                ? result.lessonsCompleted > 0
-                  ? "Topic proven. XP added to your total."
+                ? result.xpAwarded > 0
+                  ? `Topic proven. +${result.xpAwarded} XP added to your total.`
                   : "Nice. Your topic mastery has been updated."
                 : "Read the explanations below, revise the key points, and try again."}
             </AlertDescription>
@@ -135,7 +136,10 @@ export function TopicCheck({ topicId, done }: { topicId: string; done: boolean }
               start(async () => {
                 setError(null);
                 const r = await submitCheckAction(topicId, answers);
-                if (r.ok) setResult(r.result);
+                if (r.ok) {
+                  setResult(r.result);
+                  showXpGain(r.result.xpAwarded, r.result.xpTotal);
+                }
                 else setError(r.message);
               })
             }

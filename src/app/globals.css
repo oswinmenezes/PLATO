@@ -21,6 +21,9 @@
   --color-xp: var(--xp);
   --color-xp-foreground: var(--xp-foreground);
   --color-warning: var(--warning);
+  --color-easy: var(--easy);
+  --color-medium: var(--medium);
+  --color-hard: var(--hard);
   --color-warning-foreground: var(--warning-foreground);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
@@ -89,6 +92,10 @@
   /* Pending status: outlined amber, darker for AA text contrast */
   --warning: #b45309;
   --warning-foreground: #ffffff;
+  /* Problem difficulty (LeetCode-style easy / medium / hard). */
+  --easy: #0f9488;
+  --medium: #d97706;
+  --hard: #dc2626;
 
   --border: #e7e5e4;
   --input: #d6d3d1;
@@ -132,6 +139,9 @@
   --xp-foreground: #1c1917;
   --warning: #fbbf24;
   --warning-foreground: #1c1917;
+  --easy: #2dd4bf;
+  --medium: #fbbf24;
+  --hard: #f87171;
 
   --border: rgb(255 255 255 / 10%);
   --input: rgb(255 255 255 / 15%);

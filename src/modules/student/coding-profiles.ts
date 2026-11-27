@@ -9,12 +9,27 @@ export const PLATFORMS = ["leetcode", "github"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 export const HANDLE_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,38}$/;
 
+type Counts = { all: number; easy: number; medium: number; hard: number };
+/** Daily counts keyed by UTC date (YYYY-MM-DD), past year. */
+export type Calendar = Record<string, number>;
+
 export type LeetCodeStats = {
-  solved: { all: number; easy: number; medium: number; hard: number };
+  solved: Counts;
+  totals?: Counts;
   ranking: number | null;
   contest: { rating: number; attended: number } | null;
+  calendar?: Calendar;
+  streak?: number;
+  activeDays?: number;
 };
-export type GitHubStats = { repos: number; followers: number; stars: number; languages: { name: string; repos: number }[] };
+export type GitHubStats = {
+  repos: number;
+  followers: number;
+  stars: number;
+  languages: { name: string; repos: number }[];
+  calendar?: Calendar;
+  contributions?: number;
+};
 
 export type CodingProfile = {
   platform: Platform;
@@ -37,9 +52,11 @@ async function fetchLeetCode(handle: string): Promise<Fetched<LeetCodeStats>> {
       headers: { "Content-Type": "application/json", Referer: "https://leetcode.com", "User-Agent": UA },
       body: JSON.stringify({
         query: `query($u: String!) {
+          allQuestionsCount { difficulty count }
           matchedUser(username: $u) {
             profile { aboutMe ranking }
             submitStatsGlobal { acSubmissionNum { difficulty count } }
+            userCalendar { streak totalActiveDays submissionCalendar }
           }
           userContestRanking(username: $u) { rating attendedContestsCount }
         }`,
@@ -51,9 +68,11 @@ async function fetchLeetCode(handle: string): Promise<Fetched<LeetCodeStats>> {
     if (!res.ok) return { ok: false, reason: "unavailable" };
     const json = (await res.json()) as {
       data?: {
+        allQuestionsCount?: { difficulty: string; count: number }[];
         matchedUser: null | {
           profile: { aboutMe: string | null; ranking: number | null };
           submitStatsGlobal: { acSubmissionNum: { difficulty: string; count: number }[] };
+          userCalendar?: { streak: number; totalActiveDays: number; submissionCalendar: string } | null;
         };
         userContestRanking: null | { rating: number; attendedContestsCount: number };
       };
@@ -62,17 +81,74 @@ async function fetchLeetCode(handle: string): Promise<Fetched<LeetCodeStats>> {
     if (!u) return { ok: false, reason: "not_found" };
     const n = (d: string) => u.submitStatsGlobal.acSubmissionNum.find((x) => x.difficulty === d)?.count ?? 0;
     const c = json.data?.userContestRanking;
+    const all = json.data?.allQuestionsCount ?? [];
+    const t = (d: string) => all.find((x) => x.difficulty === d)?.count ?? 0;
+    const cal = u.userCalendar;
     return {
       ok: true,
       bio: u.profile.aboutMe ?? "",
       stats: {
         solved: { all: n("All"), easy: n("Easy"), medium: n("Medium"), hard: n("Hard") },
+        totals: all.length ? { all: t("All"), easy: t("Easy"), medium: t("Medium"), hard: t("Hard") } : undefined,
         ranking: u.profile.ranking ?? null,
         contest: c && c.attendedContestsCount > 0 ? { rating: Math.round(c.rating), attended: c.attendedContestsCount } : null,
+        calendar: cal ? parseLeetCodeCalendar(cal.submissionCalendar) : undefined,
+        streak: cal?.streak ?? undefined,
+        activeDays: cal?.totalActiveDays ?? undefined,
       },
     };
   } catch {
     return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** LeetCode sends {"<unix seconds>": count}; keep the past year as UTC dates. */
+export function parseLeetCodeCalendar(raw: string, now = Date.now()): Calendar {
+  const out: Calendar = {};
+  try {
+    const obj = JSON.parse(raw) as Record<string, unknown>;
+    const from = now - 366 * 86_400_000;
+    for (const [ts, v] of Object.entries(obj)) {
+      const ms = Number(ts) * 1000;
+      const n = Number(v);
+      if (!Number.isFinite(ms) || !Number.isFinite(n) || n <= 0 || ms < from || ms > now + 86_400_000) continue;
+      const day = new Date(ms).toISOString().slice(0, 10);
+      out[day] = (out[day] ?? 0) + Math.floor(n);
+    }
+  } catch {
+    // Ignore a malformed calendar; the rest of the stats still show.
+  }
+  return out;
+}
+
+/** Contribution calendar needs an authenticated GitHub API call (GITHUB_TOKEN). */
+async function fetchGitHubCalendar(handle: string, token: string): Promise<{ calendar: Calendar; total: number } | null> {
+  try {
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": UA },
+      body: JSON.stringify({
+        query: `query($u: String!) { user(login: $u) { contributionsCollection { contributionCalendar {
+          totalContributions weeks { contributionDays { date contributionCount } } } } } }`,
+        variables: { u: handle },
+      }),
+      signal: AbortSignal.timeout(TIMEOUT),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      data?: { user: null | { contributionsCollection: { contributionCalendar: {
+        totalContributions: number;
+        weeks: { contributionDays: { date: string; contributionCount: number }[] }[];
+      } } } };
+    };
+    const cc = json.data?.user?.contributionsCollection.contributionCalendar;
+    if (!cc) return null;
+    const calendar: Calendar = {};
+    for (const w of cc.weeks) for (const d of w.contributionDays) if (d.contributionCount > 0) calendar[d.date] = d.contributionCount;
+    return { calendar, total: cc.totalContributions };
+  } catch {
+    return null;
   }
 }
 
@@ -98,6 +174,7 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
     const own = repos.filter((r) => !r.fork);
     const langs = new Map<string, number>();
     for (const r of own) if (r.language) langs.set(r.language, (langs.get(r.language) ?? 0) + 1);
+    const cal = process.env.GITHUB_TOKEN ? await fetchGitHubCalendar(handle, process.env.GITHUB_TOKEN) : null;
     return {
       ok: true,
       bio: u.bio ?? "",
@@ -106,6 +183,8 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
         followers: u.followers,
         stars: own.reduce((s, r) => s + r.stargazers_count, 0),
         languages: [...langs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, repos: n })),
+        calendar: cal?.calendar,
+        contributions: cal?.total,
       },
     };
   } catch {
