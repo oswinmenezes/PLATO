@@ -11,6 +11,15 @@ import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { csvCell } from "@/lib/csv";
 import { parseRoster, ROSTER_COLUMNS, type ParsedRoster } from "@/modules/org/roster";
+import { rosterTemplate } from "@/modules/org/template";
+import { ChevronDownIcon } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { importRosterAction, type ImportOutcome } from "../../actions";
 
 function download(name: string, text: string) {
@@ -20,9 +29,7 @@ function download(name: string, text: string) {
   URL.revokeObjectURL(url);
 }
 
-const TEMPLATE = `${ROSTER_COLUMNS.join(",")}\nAsha Rao,asha@example.com,1AB21CS001,Computer Science,2027-06-30,8.40,0\n`;
-
-export function ImportRoster({ emailEnabled }: { emailEnabled: boolean }) {
+export function ImportRoster({ emailEnabled, sampleEmails }: { emailEnabled: boolean; sampleEmails: string[] }) {
   const input = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedRoster | null>(null);
@@ -128,10 +135,23 @@ export function ImportRoster({ emailEnabled }: { emailEnabled: boolean }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" onClick={() => download("plato-roster-template.csv", TEMPLATE)}>
-            <DownloadIcon />
-            Download template
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <DownloadIcon />
+                Download template
+                <ChevronDownIcon />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Sample students</DropdownMenuLabel>
+              {[1, 5, 10].map((n) => (
+                <DropdownMenuItem key={n} onSelect={() => download(`plato-roster-sample-${n}.csv`, rosterTemplate(n, sampleEmails))}>
+                  {n} student{n === 1 ? "" : "s"}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </CardContent>
       </Card>
 

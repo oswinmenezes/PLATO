@@ -29,3 +29,22 @@ describe("parseRoster", () => {
     expect(parseRoster("name,usn\nA,1").headerError).toBe("Missing column(s): email, department, graduation_date, cgpa, backlogs.");
   });
 });
+
+import { rosterTemplate } from "./template";
+
+describe("rosterTemplate", () => {
+  it("makes N valid rows that pass the importer's own validation", () => {
+    for (const n of [1, 5, 10]) {
+      const r = parseRoster(rosterTemplate(n, ["a@x.test", "b@x.test"]));
+      expect(r.headerError).toBeNull();
+      expect(r.rows).toHaveLength(n);
+      expect(r.rows.every((x) => x.errors.length === 0)).toBe(true);
+    }
+  });
+
+  it("cycles the given emails and falls back to example.com", () => {
+    const withEmails = parseRoster(rosterTemplate(3, ["a@x.test", "b@x.test"]));
+    expect(withEmails.rows.map((r) => r.raw.email)).toEqual(["a@x.test", "b@x.test", "a@x.test"]);
+    expect(parseRoster(rosterTemplate(1)).rows[0].raw.email).toBe("aarav.sharma@example.com");
+  });
+});

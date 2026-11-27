@@ -45,3 +45,6 @@ next-env.d.ts
 supabase/.temp
 supabase/.branches
 /.playwright-mcp/
+
+# Local sample files for manual testing
+/test-data/

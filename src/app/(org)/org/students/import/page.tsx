@@ -20,7 +20,16 @@ export default async function ImportPage() {
         </Link>
       </Button>
       <PageHeader title="Import students" description="Upload your student list. Each student gets a one-time join code." />
-      <ImportRoster emailEnabled={emailConfigured()} />
+      <ImportRoster emailEnabled={emailConfigured()} sampleEmails={sampleEmails()} />
     </>
   );
+}
+
+/** Local testing aid: SAMPLE_STUDENT_EMAILS (comma-separated) fills the template's emails. */
+function sampleEmails(): string[] {
+  return (process.env.SAMPLE_STUDENT_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim())
+    .filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))
+    .slice(0, 50);
 }
