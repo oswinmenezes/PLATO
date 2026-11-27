@@ -37,12 +37,17 @@ export async function updateJobAction(jobId: string, _prev: FormState, formData:
   return { status: "success", message: r.message };
 }
 
-export async function setStatusAction(input: { applicationId: string; status: string; note?: string }): Promise<FormState> {
-  await asCompany();
+export async function setStatusAction(input: {
+  applicationId: string;
+  status: string;
+  note?: string;
+  scheduledAt?: string;
+}): Promise<FormState> {
+  const viewer = await asCompany();
   const parsed = statusChangeSchema.safeParse(input);
-  if (!parsed.success) return { status: "error", message: "Choose a stage." };
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Choose a stage." };
   const supabase = await createClient();
-  const r = await setApplicationStatus(supabase, parsed.data);
+  const r = await setApplicationStatus(supabase, parsed.data, viewer.timezone);
   if (r.ok) refresh();
   return { status: r.ok ? "success" : "error", message: r.message };
 }

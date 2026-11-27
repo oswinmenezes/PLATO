@@ -64,8 +64,17 @@ export const applySchema = z.object({
   consent: z.literal("on", "You need to agree to share your profile to apply."),
 });
 
-export const statusChangeSchema = z.object({
-  applicationId: z.guid(),
-  status: z.enum(["shortlisted", "assessment", "interview", "selected", "rejected"]),
-  note: z.preprocess(blank, z.string().trim().max(1000).optional()),
-});
+export const statusChangeSchema = z
+  .object({
+    applicationId: z.guid(),
+    status: z.enum(["shortlisted", "assessment", "interview", "selected", "rejected"]),
+    note: z.preprocess(blank, z.string().trim().max(1000).optional()),
+    /** Wall-clock time in the company user's timezone, for Assessment/Interview. */
+    scheduledAt: z.preprocess(blank, z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Use a valid date and time.").optional()),
+  })
+  .refine((v) => !v.scheduledAt || v.status === "assessment" || v.status === "interview", {
+    message: "Only assessments and interviews can be scheduled.",
+    path: ["scheduledAt"],
+  });
+
+export const SCHEDULABLE = ["assessment", "interview"] as const;

@@ -3,6 +3,7 @@
 import {
   BriefcaseIcon,
   CalendarDaysIcon,
+  CalendarRangeIcon,
   Building2Icon,
   LayoutDashboardIcon,
   type LucideIcon,
@@ -37,6 +38,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
       { title: "Jobs", url: "/student/jobs", icon: BriefcaseIcon },
       { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
+      { title: "Calendar", url: "/student/calendar", icon: CalendarRangeIcon },
       { title: "Leaderboard", url: "/student/leaderboard", icon: TrophyIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],

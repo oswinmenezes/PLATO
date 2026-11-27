@@ -68,6 +68,7 @@ export type Database = {
           job_id: string
           plato_recommended: boolean
           resume_path: string
+          scheduled_at: string | null
           status: Database["public"]["Enums"]["application_status"]
           status_changed_at: string
           student_id: string
@@ -80,6 +81,7 @@ export type Database = {
           job_id: string
           plato_recommended?: boolean
           resume_path: string
+          scheduled_at?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           status_changed_at?: string
           student_id: string
@@ -92,6 +94,7 @@ export type Database = {
           job_id?: string
           plato_recommended?: boolean
           resume_path?: string
+          scheduled_at?: string | null
           status?: Database["public"]["Enums"]["application_status"]
           status_changed_at?: string
           student_id?: string
@@ -1349,6 +1352,7 @@ export type Database = {
         Args: {
           p_application_id: string
           p_note?: string
+          p_scheduled_at?: string
           p_status: Database["public"]["Enums"]["application_status"]
         }
         Returns: Json

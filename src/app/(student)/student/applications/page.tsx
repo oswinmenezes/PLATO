@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/time";
+import { formatDate, formatDateTime } from "@/lib/time";
 import { APPLICATION_STATUS_LABELS } from "@/modules/recruitment/schemas";
 import { listMyApplications } from "@/modules/recruitment/service";
 import { WithdrawButton } from "./withdraw-button";
@@ -58,6 +58,12 @@ export default async function ApplicationsPage() {
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <PipelineStepper status={a.status} reachedStatuses={a.history.map((h) => h.to)} />
+                {a.scheduledAt && (
+                  <p className="text-sm">
+                    {APPLICATION_STATUS_LABELS[a.status]} on{" "}
+                    <span className="font-medium">{formatDateTime(a.scheduledAt, viewer.timezone)}</span>
+                  </p>
+                )}
                 {a.history.some((h) => h.note) && (
                   <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                     {a.history

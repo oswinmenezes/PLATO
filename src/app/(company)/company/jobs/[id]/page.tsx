@@ -41,7 +41,7 @@ export default async function CompanyJobPage({ params }: PageProps<"/company/job
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Applicants applicants={applicants} />
+          <Applicants applicants={applicants} tz={tz} />
         </CardContent>
       </Card>
       <Card>

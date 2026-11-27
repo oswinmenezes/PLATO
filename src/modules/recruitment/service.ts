@@ -127,6 +127,7 @@ export async function applyToJob(
 export type StudentApplication = {
   id: string;
   status: ApplicationStatus;
+  scheduledAt: string | null;
   appliedAt: string;
   statusChangedAt: string;
   job: { id: string; title: string; companyName: string };
@@ -136,7 +137,7 @@ export type StudentApplication = {
 export async function listMyApplications(supabase: Client, userId: string): Promise<StudentApplication[]> {
   const { data: apps } = await supabase
     .from("applications")
-    .select("id, job_id, status, applied_at, status_changed_at")
+    .select("id, job_id, status, scheduled_at, applied_at, status_changed_at")
     .eq("student_id", userId)
     .order("applied_at", { ascending: false });
   if (!apps?.length) return [];
@@ -152,6 +153,7 @@ export async function listMyApplications(supabase: Client, userId: string): Prom
   return apps.map((a) => ({
     id: a.id,
     status: a.status,
+    scheduledAt: a.scheduled_at,
     appliedAt: a.applied_at,
     statusChangedAt: a.status_changed_at,
     job: { id: a.job_id, title: jobs.get(a.job_id)?.title ?? "Job", companyName: jobs.get(a.job_id)?.companyName ?? "" },
@@ -231,6 +233,7 @@ export async function updateJob(supabase: Client, id: string, input: JobFormInpu
 export type Applicant = {
   id: string;
   status: ApplicationStatus;
+  scheduledAt: string | null;
   appliedAt: string;
   name: string | null;
   headline: string | null;
@@ -247,7 +250,7 @@ export async function getCompanyJob(supabase: Client, id: string): Promise<{ job
   // RLS returns only applicants who consented to this company.
   const { data: apps } = await supabase
     .from("applications")
-    .select("id, student_id, status, applied_at, resume_path, cover_note, academics_snapshot")
+    .select("id, student_id, status, scheduled_at, applied_at, resume_path, cover_note, academics_snapshot")
     .eq("job_id", id)
     .order("applied_at");
   const ids = (apps ?? []).map((a) => a.student_id);
@@ -264,6 +267,7 @@ export async function getCompanyJob(supabase: Client, id: string): Promise<{ job
     applicants: (apps ?? []).map((a) => ({
       id: a.id,
       status: a.status,
+      scheduledAt: a.scheduled_at,
       appliedAt: a.applied_at,
       name: nameBy.get(a.student_id) ?? null,
       headline: spBy.get(a.student_id)?.headline ?? null,
@@ -277,12 +281,15 @@ export async function getCompanyJob(supabase: Client, id: string): Promise<{ job
 
 export async function setApplicationStatus(
   supabase: Client,
-  input: { applicationId: string; status: ApplicationStatus; note?: string },
+  input: { applicationId: string; status: ApplicationStatus; note?: string; scheduledAt?: string },
+  tz: string,
 ): Promise<Result> {
+  const scheduled = input.scheduledAt ? zonedLocalToUtc(input.scheduledAt, tz) : null;
   const { data, error } = await supabase.rpc("set_application_status", {
     p_application_id: input.applicationId,
     p_status: input.status,
     p_note: input.note ?? undefined,
+    p_scheduled_at: scheduled ?? undefined,
   });
   if (error || !data) return { ok: false, message: "Could not update the status." };
   const r = data as { ok: boolean; message: string };
