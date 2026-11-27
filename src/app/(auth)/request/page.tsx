@@ -85,6 +85,14 @@ async function Request() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        {isOrg && !status && (
+          <Alert>
+            <AlertTitle>Joining an existing college?</AlertTitle>
+            <AlertDescription>
+              If your registrar invited you, open the invite link from their email instead of registering a new college.
+            </AlertDescription>
+          </Alert>
+        )}
         {status === "rejected" && reason && (
           <Alert variant="destructive">
             <AlertTitle>Your last request was not approved</AlertTitle>

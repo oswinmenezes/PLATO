@@ -685,6 +685,70 @@ export type Database = {
           },
         ]
       }
+      org_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          organization_id: string
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["org_role"]
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id: string
+          revoked_at?: string | null
+          role: Database["public"]["Enums"]["org_role"]
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["org_role"]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_invites_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_members: {
         Row: {
           added_by: string | null
@@ -1295,6 +1359,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_org_invite: { Args: { p_token: string }; Returns: Json }
       apply_to_job: {
         Args: {
           p_consent: boolean
@@ -1320,6 +1385,18 @@ export type Database = {
         Args: { p_type: Database["public"]["Enums"]["account_type"] }
         Returns: undefined
       }
+      create_org_invite: {
+        Args: {
+          p_email: string
+          p_org: string
+          p_role: Database["public"]["Enums"]["org_role"]
+        }
+        Returns: Json
+      }
+      import_student_roster: {
+        Args: { p_org: string; p_reason?: string; p_rows: Json }
+        Returns: Json
+      }
       leaderboard: {
         Args: { p_board: string; p_limit?: number; p_metric: string }
         Returns: {
@@ -1338,6 +1415,7 @@ export type Database = {
       my_xp_summary: { Args: never; Returns: Json }
       public_profile_card: { Args: { p_user: string }; Returns: Json }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }
+      regenerate_join_code: { Args: { p_record: string }; Returns: Json }
       register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
       review_verification_document: {
@@ -1348,6 +1426,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      revoke_join_code: { Args: { p_record: string }; Returns: Json }
+      revoke_org_invite: { Args: { p_invite: string }; Returns: Json }
+      set_affiliation_status: {
+        Args: {
+          p_affiliation: string
+          p_reason?: string
+          p_status: Database["public"]["Enums"]["affiliation_status"]
+        }
+        Returns: Json
+      }
       set_application_status: {
         Args: {
           p_application_id: string
@@ -1357,9 +1445,33 @@ export type Database = {
         }
         Returns: Json
       }
+      student_record_history: {
+        Args: { p_record: string }
+        Returns: {
+          action: string
+          actor_type: string
+          after: Json
+          before: Json
+          created_at: string
+          reason: string
+        }[]
+      }
       submit_verification_document: {
         Args: { p_doc_type: string; p_storage_path: string }
         Returns: string
+      }
+      update_student_record: {
+        Args: {
+          p_backlogs: number
+          p_cgpa: number
+          p_department: string
+          p_email: string
+          p_graduation_date: string
+          p_legal_name: string
+          p_reason?: string
+          p_record: string
+        }
+        Returns: Json
       }
       withdraw_application: {
         Args: { p_application_id: string }
