@@ -28,8 +28,8 @@ const ROLES: {
   },
   {
     value: "org_staff",
-    title: "College",
-    description: "Placement cell or registrar staff.",
+    title: "Organization",
+    description: "College or university placement team.",
     icon: Building2Icon,
   },
   {

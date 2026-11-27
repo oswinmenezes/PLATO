@@ -72,7 +72,7 @@ async function Request() {
   if (status === "approved") redirect(HOME_BY_ACCOUNT_TYPE[viewer.accountType]);
   if (status === "suspended") redirect(AUTH_ROUTES.pendingVerification);
 
-  const noun = isOrg ? "college" : "company";
+  const noun = isOrg ? "organization" : "company";
   return (
     <Card className="w-full max-w-2xl">
       <CardHeader>
@@ -87,9 +87,9 @@ async function Request() {
       <CardContent className="flex flex-col gap-6">
         {isOrg && !status && (
           <Alert>
-            <AlertTitle>Joining an existing college?</AlertTitle>
+            <AlertTitle>Joining an existing organization?</AlertTitle>
             <AlertDescription>
-              If your registrar invited you, open the invite link from their email instead of registering a new college.
+              If your registrar invited you, open the invite link from their email instead of registering a new organization.
             </AlertDescription>
           </Alert>
         )}

@@ -46,7 +46,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     ],
   },
   org_staff: {
-    label: "College",
+    label: "Organization",
     items: [
       { title: "Dashboard", url: "/org", icon: Building2Icon, exact: true },
       { title: "Students", url: "/org/students", icon: UsersRoundIcon },

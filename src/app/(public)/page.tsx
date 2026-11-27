@@ -23,7 +23,7 @@ import { Separator } from "@/components/ui/separator";
 
 const JOIN = [
   { href: "/signup?role=student", label: "I'm a student", icon: GraduationCapIcon, variant: "default" },
-  { href: "/signup?role=org_staff", label: "I'm a college", icon: Building2Icon, variant: "outline" },
+  { href: "/signup?role=org_staff", label: "I'm an organization", icon: Building2Icon, variant: "outline" },
   { href: "/signup?role=company_staff", label: "I'm a company", icon: BriefcaseIcon, variant: "outline" },
 ] as const;
 
@@ -49,11 +49,11 @@ const AUDIENCES: {
     ],
   },
   {
-    title: "Colleges",
+    title: "Organizations",
     description: "Bring your students on board and see who needs help before placement season.",
     icon: Building2Icon,
     href: "/signup?role=org_staff",
-    cta: "Register your college",
+    cta: "Register your organization",
     features: [
       { icon: UsersIcon, text: "Onboard students in bulk with one-time join codes" },
       { icon: ShieldCheckIcon, text: "Verify academic records once, used everywhere" },
@@ -79,12 +79,12 @@ const AUDIENCES: {
 const STEPS: { title: string; text: string; icon: LucideIcon }[] = [
   {
     title: "Join",
-    text: "Sign up as a student, college or company. Colleges and companies then send a short request.",
+    text: "Sign up as a student, organization or company. Organizations and companies then send a short request.",
     icon: UserPlusIcon,
   },
   {
     title: "Get verified",
-    text: "Plato checks every college and company. Students are verified by their college or by documents.",
+    text: "Plato checks every organization and company. Students are verified by their college or by documents.",
     icon: ShieldCheckIcon,
   },
   {
@@ -108,7 +108,7 @@ export default function Home() {
             Prepare with a plan. Get verified. Get hired.
           </h1>
           <p className="max-w-2xl text-balance text-muted-foreground sm:text-lg">
-            PLATO connects students, colleges and companies. Students get a daily study plan and
+            PLATO connects students, organizations and companies. Students get a daily study plan and
             practice that counts, colleges see who is ready, and companies recruit from verified
             profiles.
           </p>

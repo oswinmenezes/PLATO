@@ -55,7 +55,7 @@ export function SignupForm() {
       <CardHeader>
         <CardTitle className="text-xl">Create your PLATO account</CardTitle>
         <CardDescription>
-          Colleges and companies send a short verification request after signing up.
+          Organizations and companies send a short verification request after signing up.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
@@ -70,14 +70,6 @@ export function SignupForm() {
             <RoleChoice
               defaultValue={state.values?.accountType ?? params.get("role") ?? undefined}
               error={err.accountType}
-            />
-            <TextField
-              name="displayName"
-              label="Your name"
-              autoComplete="name"
-              defaultValue={state.values?.displayName}
-              error={err.displayName}
-              required
             />
             <TextField
               name="email"
@@ -108,7 +100,7 @@ export function SignupForm() {
         <div className="flex flex-col gap-2">
           <GoogleButton label="Sign up with Google" />
           <FieldDescription className="text-center">
-            With Google you choose student, college or company on the next screen.
+            With Google you choose student, organization or company on the next screen.
           </FieldDescription>
         </div>
         <FieldDescription className="text-center">

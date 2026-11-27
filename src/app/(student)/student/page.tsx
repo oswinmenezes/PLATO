@@ -54,7 +54,7 @@ export default async function StudentDashboard() {
   return (
     <>
       <PageHeader
-        title={`Welcome, ${viewer.displayName ?? "there"}`}
+        title={viewer.displayName ? `Welcome, ${viewer.displayName}` : "Welcome"}
         description="Here is where your placement prep stands today."
         actions={
           <div className="flex gap-2">

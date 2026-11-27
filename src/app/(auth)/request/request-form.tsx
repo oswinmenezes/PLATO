@@ -30,7 +30,7 @@ export function RequestForm({ kind, defaults, isEdit }: Props) {
   );
   const err = state.fieldErrors ?? {};
   const v = (key: string) => state.values?.[key] ?? defaults[key] ?? "";
-  const noun = kind === "org" ? "college" : "company";
+  const noun = kind === "org" ? "organization" : "company";
 
   return (
     <form action={action} noValidate>
@@ -42,11 +42,11 @@ export function RequestForm({ kind, defaults, isEdit }: Props) {
         )}
 
         <FieldSet>
-          <FieldLegend>{kind === "org" ? "College details" : "Company details"}</FieldLegend>
+          <FieldLegend>{kind === "org" ? "Organization details" : "Company details"}</FieldLegend>
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField
               name="name"
-              label={kind === "org" ? "College name" : "Company name"}
+              label={kind === "org" ? "Organization name" : "Company name"}
               defaultValue={v("name")}
               error={err.name}
               fieldClassName="sm:col-span-2"

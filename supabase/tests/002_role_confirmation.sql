@@ -92,6 +92,31 @@ begin
   end if;
 end $$;
 
+-- Names: no email fallback; filled from the academic record / request contact.
+insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-000000000014', 'authenticated', 'authenticated', 'secret.handle@plato.test', '{"account_type":"student"}', '{}', now(), now()),
+       ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-a000-000000000015', 'authenticated', 'authenticated', 'staff.handle@plato.test', '{"account_type":"org_staff"}', '{}', now(), now());
+do $$
+begin
+  if (select display_name from public.profiles where id = '00000000-0000-4000-a000-000000000014') is not null then
+    raise exception 'FAIL 6a: email used as display name';
+  end if;
+end $$;
+insert into public.student_academics (user_id, legal_name, department, graduation_date, cgpa, status)
+values ('00000000-0000-4000-a000-000000000014', 'Lakshmi Iyer', 'CSE', '2027-06-30', 8, 'self_reported');
+select set_config('request.jwt.claims', '', true);
+insert into public.organizations (name, official_email, contact_person, created_by)
+values ('Name College', 'n@college.test', '{"name":"Ravi Kumar","designation":"TPO","phone":"9999999999"}', '00000000-0000-4000-a000-000000000015');
+do $$
+begin
+  if (select display_name from public.profiles where id = '00000000-0000-4000-a000-000000000014') <> 'Lakshmi Iyer' then
+    raise exception 'FAIL 6b: student name not taken from academics';
+  end if;
+  if (select display_name from public.profiles where id = '00000000-0000-4000-a000-000000000015') <> 'Ravi Kumar' then
+    raise exception 'FAIL 6c: staff name not taken from the request contact';
+  end if;
+end $$;
+
 select 'ALL ROLE CONFIRMATION TESTS PASSED' as result;
 
 rollback;

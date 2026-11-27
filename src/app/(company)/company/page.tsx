@@ -10,7 +10,7 @@ export default async function Page() {
   const viewer = await requireCompanyStaff();
   return (
     <>
-      <PageHeader title={`Welcome, ${viewer.displayName ?? "there"}`} description="Your company is verified." />
+      <PageHeader title={viewer.displayName ? `Welcome, ${viewer.displayName}` : "Welcome"} description="Your company is verified." />
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">

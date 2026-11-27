@@ -25,7 +25,6 @@ export async function signUpWithPassword(
       emailRedirectTo,
       data: {
         account_type: input.accountType,
-        display_name: input.displayName,
         timezone: input.timezone,
       },
     },
