@@ -96,7 +96,6 @@ export function SignupForm() {
               type="password"
               autoComplete="new-password"
               error={err.password}
-              description="At least 8 characters."
               required
             />
             <Button type="submit" className="w-full" disabled={pending}>

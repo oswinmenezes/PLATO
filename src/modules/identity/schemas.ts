@@ -22,7 +22,7 @@ export const signUpSchema = z.object({
   email,
   password: z
     .string()
-    .min(8, "Use at least 8 characters.")
+    .min(1, "Enter a password.")
     .max(72, "Use at most 72 characters."),
   timezone: z.string().max(64).optional(),
 });

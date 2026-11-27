@@ -33,7 +33,8 @@ export async function signUpWithPassword(
 
   if (error) {
     if (error.code === "weak_password") {
-      return { ok: false, message: "That password is too weak. Try a longer one." };
+      // Supabase Auth's own minimum (6 characters by default, set in the dashboard).
+      return { ok: false, message: "That password is too short or too weak. Try a longer one." };
     }
     if (error.code === "over_email_send_rate_limit" || error.status === 429) {
       return { ok: false, message: "Too many attempts. Please wait a few minutes and try again." };
