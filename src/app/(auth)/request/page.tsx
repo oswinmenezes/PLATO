@@ -7,8 +7,12 @@ import { requireStaffAccount } from "@/lib/auth/guards";
 import { AUTH_ROUTES, HOME_BY_ACCOUNT_TYPE } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getMyCompany } from "@/modules/company/service";
-import { getMyOrganization } from "@/modules/org/service";
+import { getMyInvites, getMyOrganization } from "@/modules/org/service";
 import { AuthCardSkeleton } from "../_components/auth-card-skeleton";
+import { InviteOffers } from "../_components/invite-offers";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Button } from "@/components/ui/button";
+import { ChevronDownIcon } from "lucide-react";
 import { RequestForm, type RequestDefaults } from "./request-form";
 
 export const metadata: Metadata = { title: "Verification request · PLATO" };
@@ -70,6 +74,7 @@ async function Request() {
   }
 
   if (status === "approved") redirect(HOME_BY_ACCOUNT_TYPE[viewer.accountType]);
+  const invites = isOrg ? await getMyInvites(supabase) : [];
   if (status === "suspended") redirect(AUTH_ROUTES.pendingVerification);
 
   const noun = isOrg ? "organization" : "company";
@@ -77,29 +82,49 @@ async function Request() {
     <Card className="w-full max-w-2xl">
       <CardHeader>
         <CardTitle className="text-xl">
-          {status ? `Edit your ${noun} request` : `Register your ${noun}`}
+          {invites.length > 0 ? "Join your organization" : status ? `Edit your ${noun} request` : `Register your ${noun}`}
         </CardTitle>
         <CardDescription>
-          A Plato admin checks every {noun} before it can add {isOrg ? "staff or students" : "staff or jobs"}.
-          You can log in and see the status while you wait.
+          {invites.length > 0
+            ? "Your registrar invited this email address. Accept to join their team."
+            : `A Plato admin checks every ${noun} before it can add ${isOrg ? "staff or students" : "staff or jobs"}. You can log in and see the status while you wait.`}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        {isOrg && !status && (
-          <Alert>
-            <AlertTitle>Joining an existing organization?</AlertTitle>
-            <AlertDescription>
-              If your registrar invited you, open the invite link from their email instead of registering a new organization.
-            </AlertDescription>
-          </Alert>
+        {invites.length > 0 ? (
+          <>
+            <InviteOffers invites={invites} />
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="w-fit text-muted-foreground">
+                  Register a new organization instead
+                  <ChevronDownIcon />
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="pt-4">
+                <RequestForm kind="org" defaults={defaults} isEdit={status !== null} />
+              </CollapsibleContent>
+            </Collapsible>
+          </>
+        ) : (
+          <>
+            {isOrg && !status && (
+              <Alert>
+                <AlertTitle>Joining an existing organization?</AlertTitle>
+                <AlertDescription>
+                  Ask your registrar to invite this email address. The invite will appear right here.
+                </AlertDescription>
+              </Alert>
+            )}
+            {status === "rejected" && reason && (
+              <Alert variant="destructive">
+                <AlertTitle>Your last request was not approved</AlertTitle>
+                <AlertDescription>{reason}</AlertDescription>
+              </Alert>
+            )}
+            <RequestForm kind={isOrg ? "org" : "company"} defaults={defaults} isEdit={status !== null} />
+          </>
         )}
-        {status === "rejected" && reason && (
-          <Alert variant="destructive">
-            <AlertTitle>Your last request was not approved</AlertTitle>
-            <AlertDescription>{reason}</AlertDescription>
-          </Alert>
-        )}
-        <RequestForm kind={isOrg ? "org" : "company"} defaults={defaults} isEdit={status !== null} />
       </CardContent>
     </Card>
   );

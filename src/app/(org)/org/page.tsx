@@ -8,7 +8,7 @@ import { requireOrgStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrganization, getRoster, getStaff } from "@/modules/org/service";
 
-export const metadata: Metadata = { title: "College dashboard · PLATO" };
+export const metadata: Metadata = { title: "Organization dashboard · PLATO" };
 
 export default async function OrgDashboard() {
   const viewer = await requireOrgStaff();

@@ -1359,6 +1359,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_my_org_invite: { Args: { p_invite: string }; Returns: Json }
       accept_org_invite: { Args: { p_token: string }; Returns: Json }
       apply_to_job: {
         Args: {
@@ -1412,6 +1413,15 @@ export type Database = {
         }[]
       }
       my_job_eligibility: { Args: { p_job_id: string }; Returns: Json }
+      my_org_invites: {
+        Args: never
+        Returns: {
+          expires_at: string
+          id: string
+          organization_name: string
+          role: Database["public"]["Enums"]["org_role"]
+        }[]
+      }
       my_xp_summary: { Args: never; Returns: Json }
       public_profile_card: { Args: { p_user: string }; Returns: Json }
       redeem_join_code: { Args: { p_code: string }; Returns: Json }

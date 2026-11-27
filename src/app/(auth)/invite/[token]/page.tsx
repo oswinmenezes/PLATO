@@ -8,7 +8,7 @@ import { getViewer } from "@/lib/auth/guards";
 import { AuthCardSkeleton } from "../../_components/auth-card-skeleton";
 import { AcceptForm } from "./accept-form";
 
-export const metadata: Metadata = { title: "College invite · PLATO" };
+export const metadata: Metadata = { title: "Organization invite · PLATO" };
 
 export default function InvitePage({ params }: PageProps<"/invite/[token]">) {
   return (
@@ -27,7 +27,7 @@ async function Invite({ params }: Pick<PageProps<"/invite/[token]">, "params">) 
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-xl">Join your college on PLATO</CardTitle>
+        <CardTitle className="text-xl">Join your organization on PLATO</CardTitle>
         <CardDescription>
           {viewer.accountType === "org_staff"
             ? `Signed in as ${viewer.email}. The invite must have been sent to this address.`

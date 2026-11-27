@@ -12,7 +12,8 @@ import { requireStaffAccount } from "@/lib/auth/guards";
 import { AUTH_ROUTES, HOME_BY_ACCOUNT_TYPE } from "@/lib/auth/routes";
 import { createClient } from "@/lib/supabase/server";
 import { getMyCompany } from "@/modules/company/service";
-import { getMyOrganization } from "@/modules/org/service";
+import { getMyInvites, getMyOrganization } from "@/modules/org/service";
+import { InviteOffers } from "../_components/invite-offers";
 import { AuthCardSkeleton } from "../_components/auth-card-skeleton";
 
 export const metadata: Metadata = { title: "Verification status · PLATO" };
@@ -39,6 +40,7 @@ async function Pending() {
   if (entity.status === "approved") redirect(HOME_BY_ACCOUNT_TYPE[viewer.accountType]);
 
   const canEdit = entity.status === "pending" || entity.status === "rejected";
+  const invites = isOrg && canEdit ? await getMyInvites(supabase) : [];
   const isRegistrarOrAdmin = isOrg ? viewer.org?.role === "registrar" : viewer.company?.role === "admin";
 
   return (
@@ -50,7 +52,8 @@ async function Pending() {
         </div>
         <CardDescription>Submitted {dateFmt.format(new Date(entity.created_at))}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        {invites.length > 0 && <InviteOffers invites={invites} />}
         {entity.status === "pending" && (
           <Alert>
             <ClockIcon />

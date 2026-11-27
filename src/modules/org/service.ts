@@ -316,3 +316,17 @@ export async function changeRole(supabase: Client, orgId: string, userId: string
   if (error) return { ok: false, message: error.message.includes("at least one registrar") ? "A college needs at least one registrar." : "Could not change the role." };
   return data?.length ? { ok: true, message: "Role updated." } : { ok: false, message: "Could not change the role." };
 }
+
+export type MyInvite = { id: string; organizationName: string; role: "registrar" | "placement_officer"; expiresAt: string };
+
+/** Invites addressed to the signed-in account's email (matched in the database). */
+export async function getMyInvites(supabase: Client): Promise<MyInvite[]> {
+  const { data } = await supabase.rpc("my_org_invites");
+  return (data ?? []).map((i) => ({ id: i.id, organizationName: i.organization_name, role: i.role, expiresAt: i.expires_at }));
+}
+
+export async function acceptMyInvite(supabase: Client, inviteId: string) {
+  const { data, error } = await supabase.rpc("accept_my_org_invite", { p_invite: inviteId });
+  if (error || !data) return { ok: false, message: "Could not accept the invite." };
+  return data as { ok: boolean; message: string };
+}
