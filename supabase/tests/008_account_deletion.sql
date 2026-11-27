@@ -35,13 +35,16 @@ delete from auth.users where id in (
 
 do $$
 begin
+  -- The rejected college request had no other staff: it is gone.
+  if exists (select 1 from public.organizations where id = '00000000-0000-4000-b000-000000000902') then
+    raise exception 'FAIL 0a: orphaned rejected request survived';
+  end if;
   if (select created_by from public.companies where id = '00000000-0000-4000-b000-000000000901') is not null
      or (select verified_by from public.companies where id = '00000000-0000-4000-b000-000000000901') is not null then
     raise exception 'FAIL 1a: company not unlinked from deleted accounts';
   end if;
-  -- Unlinking must not silently change verification status (rejected stays rejected).
-  if (select status from public.organizations where id = '00000000-0000-4000-b000-000000000902') <> 'rejected'
-     or (select status from public.companies where id = '00000000-0000-4000-b000-000000000901') <> 'approved' then
+  -- Unlinking must not silently change verification status; approved companies are kept.
+  if (select status from public.companies where id = '00000000-0000-4000-b000-000000000901') is distinct from 'approved' then
     raise exception 'FAIL 1b: deletion changed verification status';
   end if;
   if exists (select 1 from public.profiles where id = '00000000-0000-4000-a000-000000000904') then
