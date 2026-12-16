@@ -121,3 +121,37 @@ export function payDelta(row: RolePay): number | null {
   if (row.yourCtcLpa == null || row.median <= 0) return null;
   return Math.round(((row.yourCtcLpa - row.median) / row.median) * 100);
 }
+
+export type PlatoRankInsights = {
+  sample: boolean;
+  topN: number;
+  bands: { label: string; count: number }[];
+  colleges: { college: string; top100: number; top500: number; top1000: number; total: number }[];
+};
+
+export type RoleSkillGap = {
+  role: string;
+  rows: { skill: string; student: number; requirement: number }[];
+};
+
+export type ReadinessInsights = {
+  sample: boolean;
+  total: number;
+  ready: number;
+  nearly: number;
+  needs: number;
+  byRole: { role: string; ready: number; nearly: number; needs: number }[];
+  factors: string[];
+};
+
+export type AssessmentInsights = {
+  sample: boolean;
+  pass: number;
+  fail: number;
+  absent: number;
+  scoreBins: { range: string; count: number }[];
+  collegePerformance: { college: string; avg: number; passRate: number }[];
+  topicAccuracy: { topic: string; accuracy: number }[];
+  funnel: { stage: string; count: number }[];
+  leaderboard: { rank: number; name: string; college: string; score: number }[];
+};

@@ -1,4 +1,4 @@
-import type { CompanyCandidateInsights, OrgInterviewInsights, OrgMarketInsights, OrgPlacementInsights } from "./market";
+import type { CompanyCandidateInsights, OrgInterviewInsights, OrgMarketInsights, OrgPlacementInsights, PlatoRankInsights, RoleSkillGap, ReadinessInsights, AssessmentInsights } from "./market";
 
 /** Sample data for preview in non-production. Fictional names/values. */
 
@@ -128,5 +128,120 @@ export const DEMO_ORG_PLACEMENTS: OrgPlacementInsights = {
         { name: "Mechanical", students: 54, placed: 22, meanLpa: 5.5, medianLpa: 5, highLpa: 10, lowLpa: 3.6 },
       ],
     },
+  ],
+};
+
+export const DEMO_PLATO_RANKS: PlatoRankInsights = {
+  sample: true,
+  topN: 1000,
+  bands: [
+    { label: "Top 1–100", count: 6 },
+    { label: "Top 101–500", count: 18 },
+    { label: "Top 501–1000", count: 39 },
+  ],
+  colleges: [
+    { college: "Your college (Demo)", top100: 6, top500: 18, top1000: 39, total: 39 },
+    { college: "Northview Engineering College", top100: 4, top500: 14, top1000: 31, total: 31 },
+    { college: "Summit University", top100: 3, top500: 11, top1000: 24, total: 24 },
+    { college: "Lakefield College of Engg.", top100: 2, top500: 8, top1000: 19, total: 19 },
+    { college: "Eastern Tech Institute", top100: 1, top500: 6, top1000: 14, total: 14 },
+  ],
+};
+
+export const DEMO_ROLE_SKILL_GAPS: RoleSkillGap[] = [
+  {
+    role: "Software Engineer",
+    rows: [
+      { skill: "DSA", student: 62, requirement: 85 },
+      { skill: "SQL", student: 54, requirement: 70 },
+      { skill: "System Design", student: 18, requirement: 60 },
+      { skill: "Communication", student: 44, requirement: 75 },
+      { skill: "Aptitude", student: 58, requirement: 80 },
+      { skill: "Projects", student: 36, requirement: 65 },
+    ],
+  },
+  {
+    role: "Data Analyst",
+    rows: [
+      { skill: "SQL", student: 54, requirement: 90 },
+      { skill: "Python", student: 47, requirement: 75 },
+      { skill: "Statistics", student: 28, requirement: 70 },
+      { skill: "Communication", student: 44, requirement: 70 },
+      { skill: "Aptitude", student: 58, requirement: 75 },
+      { skill: "Projects", student: 36, requirement: 60 },
+    ],
+  },
+  {
+    role: "Frontend Engineer",
+    rows: [
+      { skill: "React", student: 35, requirement: 85 },
+      { skill: "DSA", student: 62, requirement: 70 },
+      { skill: "System Design", student: 18, requirement: 45 },
+      { skill: "Communication", student: 44, requirement: 70 },
+      { skill: "Aptitude", student: 58, requirement: 65 },
+      { skill: "Projects", student: 36, requirement: 75 },
+    ],
+  },
+];
+
+export const DEMO_READINESS: ReadinessInsights = {
+  sample: true,
+  total: 248,
+  ready: 62,
+  nearly: 98,
+  needs: 88,
+  byRole: [
+    { role: "Software Engineer", ready: 22, nearly: 40, needs: 38 },
+    { role: "Data Analyst", ready: 18, nearly: 36, needs: 46 },
+    { role: "Frontend Engineer", ready: 14, nearly: 32, needs: 54 },
+    { role: "DevOps / Cloud", ready: 8, nearly: 20, needs: 72 },
+  ],
+  factors: ["Verified skills", "Practice consistency", "Assessment scores", "Mock interviews", "Roadmap progress", "Role skill match"],
+};
+
+export const DEMO_ASSESSMENT: AssessmentInsights = {
+  sample: true,
+  pass: 312,
+  fail: 148,
+  absent: 40,
+  scoreBins: [
+    { range: "0-10", count: 12 },
+    { range: "11-20", count: 28 },
+    { range: "21-30", count: 44 },
+    { range: "31-40", count: 76 },
+    { range: "41-50", count: 98 },
+    { range: "51-60", count: 112 },
+    { range: "61-70", count: 84 },
+    { range: "71-80", count: 56 },
+    { range: "81-90", count: 28 },
+    { range: "91-100", count: 12 },
+  ],
+  collegePerformance: [
+    { college: "Your college (Demo)", avg: 68, passRate: 74 },
+    { college: "Northview Engineering College", avg: 63, passRate: 69 },
+    { college: "Summit University", avg: 71, passRate: 78 },
+    { college: "Lakefield College of Engg.", avg: 59, passRate: 61 },
+    { college: "Eastern Tech Institute", avg: 55, passRate: 57 },
+  ],
+  topicAccuracy: [
+    { topic: "Quantitative Aptitude", accuracy: 72 },
+    { topic: "Logical Reasoning", accuracy: 68 },
+    { topic: "Verbal Ability", accuracy: 75 },
+    { topic: "Data Structures", accuracy: 61 },
+    { topic: "SQL / DBMS", accuracy: 66 },
+    { topic: "Programming Basics", accuracy: 70 },
+  ],
+  funnel: [
+    { stage: "Applicants", count: 500 },
+    { stage: "Assessed", count: 460 },
+    { stage: "Qualified", count: 312 },
+    { stage: "Shortlisted", count: 124 },
+  ],
+  leaderboard: [
+    { rank: 1, name: "Aarav S.", college: "Your college (Demo)", score: 96 },
+    { rank: 2, name: "Diya R.", college: "Summit University", score: 94 },
+    { rank: 3, name: "Karthik M.", college: "Northview Engineering College", score: 91 },
+    { rank: 4, name: "Sneha P.", college: "Your college (Demo)", score: 89 },
+    { rank: 5, name: "Rohan K.", college: "Lakefield College of Engg.", score: 87 },
   ],
 };
