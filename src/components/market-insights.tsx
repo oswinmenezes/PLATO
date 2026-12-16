@@ -69,12 +69,12 @@ function ChartCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <Card className={className}>
+    <Card className={cn("min-w-0", className)}>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="overflow-x-auto">{children}</CardContent>
       {footer ? <CardFooter className="text-xs text-muted-foreground">{footer}</CardFooter> : null}
     </Card>
   );
@@ -468,7 +468,8 @@ export function OrgInterviewSection({ data }: { data: OrgInterviewInsights | nul
 
 /* ----------------------------------- PLACEMENTS ----------------------------------- */
 
-const DEPT_COLORS = ["var(--chart-blue)", "var(--chart-orange)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+// Light, distinct palette for department series.
+const DEPT_COLORS = ["#93c5fd", "#c4b5fd", "#86efac", "#fcd34d", "#f9a8d4"];
 
 export function OrgPlacementSection({ data }: { data: OrgPlacementInsights | null }) {
   if (!data || data.years.length === 0) return null;
@@ -526,11 +527,11 @@ export function OrgPlacementSection({ data }: { data: OrgPlacementInsights | nul
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard title="Students placed by year" description="Placed students per department across years (same color per department).">
-          <ChartContainer config={placedConfig} className="aspect-auto w-full" style={{ height: placedByYear.length * groupedRow(deptOrder.length) + 56 }} role="img" aria-label="Students placed by year and department">
+          <ChartContainer config={placedConfig} className="aspect-auto w-full min-w-0" style={{ height: placedByYear.length * groupedRow(deptOrder.length) + 56 }} role="img" aria-label="Students placed by year and department">
             <BarChart data={placedByYear} layout="vertical" margin={{ left: 4, right: 24 }} barGap={2} barCategoryGap={14}>
               <CartesianGrid horizontal={false} />
               <XAxis type="number" tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="name" width={90} tickLine={false} axisLine={false} />
+              <YAxis type="category" dataKey="name" width={110} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
               <ChartLegend content={<ChartLegendContent />} />
               {deptOrder.map((name) => (

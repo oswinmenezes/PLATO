@@ -1,4 +1,4 @@
-import { CalendarDaysIcon } from "lucide-react";
+import { CalendarDaysIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
@@ -42,6 +42,14 @@ export default async function OrgEventsPage() {
       <PageHeader
         title="Events & assessments"
         description="All events and assessments you organize — contests, mock sessions, expert talks, hackathon announcements, and more. Open one to see participants, leaderboard, and analytics."
+        actions={
+          <Button asChild>
+            <Link href="/org/events/new">
+              <PlusIcon />
+              New event
+            </Link>
+          </Button>
+        }
       />
 
       {events.length === 0 ? (

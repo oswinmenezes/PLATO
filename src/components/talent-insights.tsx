@@ -54,9 +54,19 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
-const PURPLE = ["#c4b5fd", "#a78bfa", "#7c3aed"]; // light purple shades
-const BLUE = "#2563eb";
-const ORANGE = "#ea580c";
+// Light, mixed palette (no heavy/dark fills).
+const C = {
+  purple: "#c4b5fd",
+  purpleMid: "#a78bfa",
+  blue: "#93c5fd",
+  blueMid: "#60a5fa",
+  teal: "#99f6e4",
+  tealMid: "#5eead4",
+  amber: "#fcd34d",
+  slate: "#cbd5e1",
+};
+const BLUE = "#60a5fa";
+const ORANGE = "#fbbf24";
 
 export function HighRankersSection({ data }: { data: any }) {
   if (!data) return null;
@@ -66,18 +76,22 @@ export function HighRankersSection({ data }: { data: any }) {
     { label: "Above 500", value: Math.max(0, (data.bands[2]?.count ?? 0) - (data.bands[1]?.count ?? 0)), note: "Students ranked 501–1000" },
   ];
   const myTotal = bandCards.reduce((s, b) => s + b.value, 0);
-  const donutData = bandCards.map((b, i) => ({ name: b.label, value: b.value, fill: PURPLE[i] }));
+  const bandRows = [
+    { name: "Top 100", value: bandCards[0].value, fill: C.purpleMid },
+    { name: "Top 500", value: bandCards[1].value, fill: C.blueMid },
+    { name: "Above 500", value: bandCards[2].value, fill: C.tealMid },
+  ];
 
   return (
     <Section title="PLATO college ranking" description="College ranking based on PLATO rankers (students in national top 1000).">
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-start">
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">College leaderboard</CardTitle>
             <CardDescription>Colleges ranked by number of PLATO rankers (top 1000). Your college is highlighted.</CardDescription>
           </CardHeader>
-          <CardContent className="px-4 pb-4 pt-0 sm:px-5">
-            <Table>
+          <CardContent className="overflow-x-auto px-4 pb-4 pt-0 sm:px-5">
+            <Table className="min-w-[22rem]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-20">Rank</TableHead>
@@ -117,7 +131,7 @@ export function HighRankersSection({ data }: { data: any }) {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Your students' PLATO rank breakdown</CardTitle>
             <CardDescription>Distribution of your college's students across PLATO rank bands.</CardDescription>
@@ -129,19 +143,21 @@ export function HighRankersSection({ data }: { data: any }) {
                 {myTotal > 0 ? `${myTotal} rankers in top 1000` : "No students in PLATO top 1000 yet"}
               </p>
             </div>
-            <ChartContainer config={{ "Top 100": { label: "Top 100", color: PURPLE[0] }, "Top 500": { label: "Top 500", color: PURPLE[1] }, "Above 500": { label: "Above 500", color: PURPLE[2] } }} className="mx-auto aspect-square h-[220px]">
-              <PieChart>
-                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-                <Pie data={donutData} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>
-                  {donutData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
-                </Pie>
-                <ChartLegend content={<ChartLegendContent nameKey="name" />} />
-              </PieChart>
+            <ChartContainer config={{ value: { label: "Students", color: C.blueMid } }} className="aspect-auto h-[200px] w-full">
+              <BarChart data={bandRows} margin={{ left: 4, right: 16, top: 8, bottom: 0 }} barCategoryGap={20}>
+                <CartesianGrid vertical={false} />
+                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                <YAxis tickLine={false} axisLine={false} width={28} allowDecimals={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel />} />
+                <Bar dataKey="value" radius={[6, 6, 0, 0]} barSize={44} isAnimationActive={false}>
+                  {bandRows.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
+                </Bar>
+              </BarChart>
             </ChartContainer>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {bandCards.map((b, i) => (
-                <div key={b.label} className="rounded-xl border px-3 py-2 text-center">
-                  <p className="text-[11px] font-medium text-muted-foreground">{b.label}</p>
+                <div key={b.label} className="min-w-0 rounded-xl border px-3 py-2 text-center">
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">{b.label}</p>
                   <p className="mt-1 text-lg font-semibold tabular-nums">{b.value}</p>
                 </div>
               ))}
@@ -224,13 +240,13 @@ export function SkillGapSection({ roles }: { roles: any }) {
 export function ReadinessSection({ data }: { data: any }) {
   if (!data) return null;
   const pie = [
-    { name: "Job-ready", value: data.ready, fill: PURPLE[2] },
-    { name: "Nearly ready", value: data.nearly, fill: PURPLE[1] },
-    { name: "Needs preparation", value: data.needs, fill: PURPLE[0] },
+    { name: "Job-ready", value: data.ready, fill: C.blueMid },
+    { name: "Nearly ready", value: data.nearly, fill: C.purpleMid },
+    { name: "Needs preparation", value: data.needs, fill: C.slate },
   ];
   const roleRows = (data.byRole ?? []).map((r: any) => ({ name: r.role, ready: r.ready, nearly: r.nearly, needs: r.needs }));
-  const pieConfig = { "Job-ready": { label: "Job-ready", color: PURPLE[2] }, "Nearly ready": { label: "Nearly ready", color: PURPLE[1] }, "Needs preparation": { label: "Needs preparation", color: PURPLE[0] } } as any;
-  const barConfig = { ready: { label: "Job-ready", color: BLUE }, nearly: { label: "Nearly ready", color: ORANGE }, needs: { label: "Needs preparation", color: "#d4d4d4" } } as any;
+  const pieConfig = { "Job-ready": { label: "Job-ready", color: C.blueMid }, "Nearly ready": { label: "Nearly ready", color: C.purpleMid }, "Needs preparation": { label: "Needs preparation", color: C.slate } } as any;
+  const barConfig = { ready: { label: "Job-ready", color: C.blueMid }, nearly: { label: "Nearly ready", color: C.purple }, needs: { label: "Needs preparation", color: "#e2e8f0" } } as any;
   return (
     <Section title="Job readiness" description="Readiness based on verified skills, practice, assessments, interviews, and role requirements (sample/illustrative).">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -240,10 +256,10 @@ export function ReadinessSection({ data }: { data: any }) {
         <Stat label="Needs preparation" value={`${data.needs} (${Math.round((data.needs / data.total) * 100)}%)`} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Readiness overview</CardTitle><CardDescription>Overall readiness distribution.</CardDescription></CardHeader>
           <CardContent>
-            <ChartContainer config={pieConfig} className="mx-auto aspect-square h-[220px]">
+            <ChartContainer config={pieConfig} className="mx-auto aspect-square h-[220px] max-w-full">
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                 <Pie data={pie} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>
@@ -254,19 +270,19 @@ export function ReadinessSection({ data }: { data: any }) {
             </ChartContainer>
           </CardContent>
         </Card>
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Job readiness by role</CardTitle><CardDescription>Role-specific readiness (stacked %).</CardDescription></CardHeader>
-          <CardContent>
-            <ChartContainer config={barConfig} className="aspect-auto w-full" style={{ height: roleRows.length * 44 + 36 }}>
+          <CardContent className="overflow-x-auto">
+            <ChartContainer config={barConfig} className="aspect-auto w-full min-w-[20rem]" style={{ height: roleRows.length * 44 + 36 }}>
               <BarChart data={roleRows} layout="vertical" margin={{ left: 4, right: 20 }} barCategoryGap={12}>
                 <CartesianGrid horizontal={false} />
                 <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
-                <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tickFormatter={(v: string) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)} />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
                 <ChartLegend content={<ChartLegendContent />} />
-                <Bar dataKey="ready" stackId="a" fill={BLUE} barSize={20} isAnimationActive={false} />
-                <Bar dataKey="nearly" stackId="a" fill={ORANGE} barSize={20} isAnimationActive={false} />
-                <Bar dataKey="needs" stackId="a" fill="#d4d4d4" radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="ready" stackId="a" fill="var(--color-ready)" barSize={20} isAnimationActive={false} />
+                <Bar dataKey="nearly" stackId="a" fill="var(--color-nearly)" barSize={20} isAnimationActive={false} />
+                <Bar dataKey="needs" stackId="a" fill="var(--color-needs)" radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={false} />
               </BarChart>
             </ChartContainer>
           </CardContent>
@@ -287,9 +303,9 @@ export function AssessmentAnalyticsSection({
 }) {
   if (!data) return null;
   const passPie = [
-    { name: "Pass", value: data.pass ?? 0, fill: PURPLE[2] },
-    { name: "Fail", value: data.fail ?? 0, fill: PURPLE[1] },
-    { name: "Absent", value: data.absent ?? 0, fill: "#d4d4d4" },
+    { name: "Pass", value: data.pass ?? 0, fill: C.blueMid },
+    { name: "Fail", value: data.fail ?? 0, fill: C.purpleMid },
+    { name: "Absent", value: data.absent ?? 0, fill: "#e2e8f0" },
   ];
   const scoreBins = data.scoreBins ?? [];
   const funnel = data.funnel ?? [];
@@ -299,10 +315,10 @@ export function AssessmentAnalyticsSection({
   return (
     <Section title={title} description={description}>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Pass / fail distribution</CardTitle><CardDescription>Overall outcome across these assessments.</CardDescription></CardHeader>
           <CardContent>
-            <ChartContainer config={{ Pass: { label: "Pass", color: PURPLE[2] }, Fail: { label: "Fail", color: PURPLE[1] }, Absent: { label: "Absent", color: "#d4d4d4" } }} className="mx-auto aspect-square h-[220px]">
+            <ChartContainer config={{ Pass: { label: "Pass", color: C.blueMid }, Fail: { label: "Fail", color: C.purpleMid }, Absent: { label: "Absent", color: "#e2e8f0" } }} className="mx-auto aspect-square h-[220px] max-w-full">
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                 <Pie data={passPie} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>
@@ -314,10 +330,10 @@ export function AssessmentAnalyticsSection({
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Score distribution</CardTitle><CardDescription>Candidate score histogram.</CardDescription></CardHeader>
-          <CardContent>
-            <ChartContainer config={{ count: { label: "Candidates", color: BLUE } }} className="aspect-auto h-[220px] w-full">
+          <CardContent className="overflow-x-auto">
+            <ChartContainer config={{ count: { label: "Candidates", color: BLUE } }} className="aspect-auto h-[220px] w-full min-w-[18rem]">
               <BarChart data={scoreBins} margin={{ left: 4, right: 8, top: 8, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="range" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
@@ -329,10 +345,10 @@ export function AssessmentAnalyticsSection({
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Assessment funnel</CardTitle><CardDescription>Applicants → assessed → qualified → shortlisted.</CardDescription></CardHeader>
-          <CardContent>
-            <ChartContainer config={{ count: { label: "Candidates", color: BLUE } }} className="aspect-auto w-full" style={{ height: Math.max(180, funnel.length * 44 + 24) }}>
+          <CardContent className="overflow-x-auto">
+            <ChartContainer config={{ count: { label: "Candidates", color: BLUE } }} className="aspect-auto w-full min-w-[18rem]" style={{ height: Math.max(180, funnel.length * 44 + 24) }}>
               <BarChart data={funnel} layout="vertical" margin={{ left: 4, right: 24 }}>
                 <CartesianGrid horizontal={false} />
                 <XAxis type="number" tickLine={false} axisLine={false} />
@@ -344,16 +360,16 @@ export function AssessmentAnalyticsSection({
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl">
+        <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Topic-wise accuracy</CardTitle><CardDescription>Correct answer percentage by topic.</CardDescription></CardHeader>
-          <CardContent>
-            <ChartContainer config={{ accuracy: { label: "Accuracy %", color: ORANGE } }} className="aspect-auto w-full" style={{ height: Math.max(180, topicAccuracy.length * 40 + 24) }}>
+          <CardContent className="overflow-x-auto">
+            <ChartContainer config={{ accuracy: { label: "Accuracy %", color: C.purpleMid } }} className="aspect-auto w-full min-w-[18rem]" style={{ height: Math.max(180, topicAccuracy.length * 40 + 24) }}>
               <BarChart data={topicAccuracy} layout="vertical" margin={{ left: 4, right: 24 }}>
                 <CartesianGrid horizontal={false} />
                 <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
                 <YAxis type="category" dataKey="topic" width={140} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(value) => <span className="font-mono font-medium tabular-nums">{value}%</span>} />} />
-                <Bar dataKey="accuracy" fill={ORANGE} barSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                <Bar dataKey="accuracy" fill={C.purpleMid} barSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
               </BarChart>
             </ChartContainer>
           </CardContent>

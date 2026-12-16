@@ -115,7 +115,10 @@ export default async function OrgDashboard() {
                 ? "No events organized yet. Events you organize will show participants, leaderboard, and analytics."
                 : `${events.filter((e) => eventPhase(e) === "live").length} live now · ${events.filter((e) => eventPhase(e) === "registration_open").length} open for registration`}
             </p>
-            <div>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <Link href="/org/events/new">Create event</Link>
+              </Button>
               <Button asChild variant="outline" size="sm">
                 <Link href="/org/events">Manage events</Link>
               </Button>

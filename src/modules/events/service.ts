@@ -154,6 +154,70 @@ export async function createPlatformEvent(
   return { ok: true, id: data.id };
 }
 
+/** Organization-owned events (assessments or listings). */
+export async function createOrgEvent(
+  supabase: Client,
+  orgId: string,
+  input: EventFormInput,
+  tz: string,
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const { data, error } = await supabase
+    .from("events")
+    .insert({
+      ...toColumns(input, tz),
+      owner_type: "org",
+      owner_id: orgId,
+      status: input.intent === "publish" ? "published" : "draft",
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, message: "Could not create the event." };
+  return { ok: true, id: data.id };
+}
+
+export type EventQuestion = {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+};
+
+export async function replaceEventQuestions(
+  supabase: Client,
+  eventId: string,
+  questions: EventQuestion[],
+): Promise<Result> {
+  // Replace-all keeps order simple for the form.
+  const { error: delErr } = await (supabase.from("event_questions" as any) as any).delete().eq("event_id", eventId);
+  if (delErr) return { ok: false, message: "Could not save questions." };
+  if (questions.length === 0) return { ok: true };
+  const rows = questions.map((q, i) => ({
+    event_id: eventId,
+    position: i,
+    prompt: q.prompt,
+    options: q.options,
+    correct_index: q.correctIndex,
+    explanation: q.explanation ?? "",
+  }));
+  const { error } = await (supabase.from("event_questions" as any) as any).insert(rows);
+  if (error) return { ok: false, message: "Could not save questions." };
+  return { ok: true };
+}
+
+export async function listEventQuestions(supabase: Client, eventId: string): Promise<(EventQuestion & { id: string })[]> {
+  const { data } = await (supabase.from("event_questions" as any) as any)
+    .select("id, prompt, options, correct_index, explanation, position")
+    .eq("event_id", eventId)
+    .order("position", { ascending: true });
+  return (data ?? []).map((q: any) => ({
+    id: q.id as string,
+    prompt: q.prompt as string,
+    options: (q.options as string[]) ?? [],
+    correctIndex: Number(q.correct_index),
+    explanation: (q.explanation as string) ?? "",
+  }));
+}
+
 export async function updateEvent(supabase: Client, id: string, input: EventFormInput, tz: string): Promise<Result> {
   const patch: Database["public"]["Tables"]["events"]["Update"] = toColumns(input, tz);
   if (input.intent === "publish") patch.status = "published";
