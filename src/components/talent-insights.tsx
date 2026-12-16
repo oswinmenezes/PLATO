@@ -54,16 +54,17 @@ function RankBadge({ rank }: { rank: number }) {
   );
 }
 
-// Light, mixed palette (no heavy/dark fills).
+// Light, blue-purple harmonious palette (no gray/slate).
 const C = {
   purple: "#c4b5fd",
   purpleMid: "#a78bfa",
+  purpleDeep: "#8b5cf6",
   blue: "#93c5fd",
   blueMid: "#60a5fa",
   teal: "#99f6e4",
   tealMid: "#5eead4",
   amber: "#fcd34d",
-  slate: "#cbd5e1",
+  slate: "#c4b5fd",
 };
 const BLUE = "#60a5fa";
 const ORANGE = "#fbbf24";
@@ -242,11 +243,11 @@ export function ReadinessSection({ data }: { data: any }) {
   const pie = [
     { name: "Job-ready", value: data.ready, fill: C.blueMid },
     { name: "Nearly ready", value: data.nearly, fill: C.purpleMid },
-    { name: "Needs preparation", value: data.needs, fill: C.slate },
+    { name: "Needs preparation", value: data.needs, fill: C.purpleDeep },
   ];
   const roleRows = (data.byRole ?? []).map((r: any) => ({ name: r.role, ready: r.ready, nearly: r.nearly, needs: r.needs }));
-  const pieConfig = { "Job-ready": { label: "Job-ready", color: C.blueMid }, "Nearly ready": { label: "Nearly ready", color: C.purpleMid }, "Needs preparation": { label: "Needs preparation", color: C.slate } } as any;
-  const barConfig = { ready: { label: "Job-ready", color: C.blueMid }, nearly: { label: "Nearly ready", color: C.purple }, needs: { label: "Needs preparation", color: "#e2e8f0" } } as any;
+  const pieConfig = { "Job-ready": { label: "Job-ready", color: C.blueMid }, "Nearly ready": { label: "Nearly ready", color: C.purpleMid }, "Needs preparation": { label: "Needs preparation", color: C.purpleDeep } } as any;
+  const barConfig = { ready: { label: "Job-ready", color: C.blueMid }, nearly: { label: "Nearly ready", color: C.purpleMid }, needs: { label: "Needs preparation", color: C.purpleDeep } } as any;
   return (
     <Section title="Job readiness" description="Readiness based on verified skills, practice, assessments, interviews, and role requirements (sample/illustrative).">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -259,7 +260,7 @@ export function ReadinessSection({ data }: { data: any }) {
         <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Readiness overview</CardTitle><CardDescription>Overall readiness distribution.</CardDescription></CardHeader>
           <CardContent>
-            <ChartContainer config={pieConfig} className="mx-auto aspect-square h-[220px] max-w-full">
+            <ChartContainer config={pieConfig} className="mx-auto aspect-square h-[280px] w-full max-w-full">
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                 <Pie data={pie} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>
@@ -305,7 +306,7 @@ export function AssessmentAnalyticsSection({
   const passPie = [
     { name: "Pass", value: data.pass ?? 0, fill: C.blueMid },
     { name: "Fail", value: data.fail ?? 0, fill: C.purpleMid },
-    { name: "Absent", value: data.absent ?? 0, fill: "#e2e8f0" },
+    { name: "Absent", value: data.absent ?? 0, fill: C.purple },
   ];
   const scoreBins = data.scoreBins ?? [];
   const funnel = data.funnel ?? [];
@@ -318,7 +319,7 @@ export function AssessmentAnalyticsSection({
         <Card className="min-w-0 rounded-2xl">
           <CardHeader><CardTitle className="text-base">Pass / fail distribution</CardTitle><CardDescription>Overall outcome across these assessments.</CardDescription></CardHeader>
           <CardContent>
-            <ChartContainer config={{ Pass: { label: "Pass", color: C.blueMid }, Fail: { label: "Fail", color: C.purpleMid }, Absent: { label: "Absent", color: "#e2e8f0" } }} className="mx-auto aspect-square h-[220px] max-w-full">
+            <ChartContainer config={{ Pass: { label: "Pass", color: C.blueMid }, Fail: { label: "Fail", color: C.purpleMid }, Absent: { label: "Absent", color: C.purple } }} className="mx-auto aspect-square h-[220px] max-w-full">
               <PieChart>
                 <ChartTooltip content={<ChartTooltipContent hideLabel />} />
                 <Pie data={passPie} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>

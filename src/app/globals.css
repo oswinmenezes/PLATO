@@ -112,8 +112,8 @@
   --chart-4: #aaaaaa;
   --chart-5: #d4d4d4;
   /* Insight charts only (user-requested): blue/orange for series contrast. */
-  --chart-blue: #2563eb;
-  --chart-orange: #ea580c;
+  --chart-blue: #60a5fa;
+  --chart-orange: #a78bfa;
 
   --sidebar: #fafafa;
   --sidebar-foreground: #111111;
@@ -163,8 +163,8 @@
   --chart-3: #8f8f8f;
   --chart-4: #5c5c5c;
   --chart-5: #333333;
-  --chart-blue: #60a5fa;
-  --chart-orange: #fb923c;
+  --chart-blue: #93c5fd;
+  --chart-orange: #c4b5fd;
 
   --sidebar: #0f0f0f;
   --sidebar-foreground: #f5f5f5;

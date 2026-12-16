@@ -15,8 +15,10 @@ const idSchema = z.guid();
 const badId = { status: "error", message: "Event not found." } as const;
 
 // Only the two org-facing types.
-const orgEventSchema = eventFormSchema.extend({
-  kind: z.enum(["mcq_contest", "other"]),
+const orgEventSchema = eventFormSchema.superRefine((val, ctx) => {
+  if (val.kind !== "mcq_contest" && val.kind !== "other") {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid event type", path: ["kind"] });
+  }
 });
 
 const questionSchema = z.object({

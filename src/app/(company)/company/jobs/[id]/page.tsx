@@ -7,11 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireCompanyStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { tzAbbrev, utcToZonedLocal } from "@/lib/time";
 import { getCompanyJob } from "@/modules/recruitment/service";
-import { updateJobAction } from "../actions";
-import { JobForm } from "../job-form";
 import { Applicants } from "./applicants";
+import { JobDetails } from "./job-details";
 
 export const metadata: Metadata = { title: "Job · PLATO" };
 
@@ -33,6 +31,17 @@ export default async function CompanyJobPage({ params }: PageProps<"/company/job
         </Link>
       </Button>
       <PageHeader title={job.title} description={`${applicants.length} applicant${applicants.length === 1 ? "" : "s"}`} />
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Job details</CardTitle>
+          <CardDescription>Job postings are read-only once created.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <JobDetails job={job} tzLabel={tz} />
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle>Applicants</CardTitle>
@@ -42,33 +51,6 @@ export default async function CompanyJobPage({ params }: PageProps<"/company/job
         </CardHeader>
         <CardContent>
           <Applicants applicants={applicants} tz={tz} />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Job details</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <JobForm
-            action={updateJobAction.bind(null, job.id)}
-            tzLabel={tzAbbrev(tz)}
-            status={job.status}
-            defaults={{
-              title: job.title,
-              description: job.description,
-              employmentType: job.employment_type,
-              workMode: job.work_mode,
-              location: job.location ?? "",
-              ctcMin: job.ctc_min_lpa?.toString() ?? "",
-              ctcMax: job.ctc_max_lpa?.toString() ?? "",
-              assessmentType: job.assessment_type ?? "",
-              minCgpa: job.min_cgpa?.toString() ?? "",
-              maxBacklogs: job.max_backlogs?.toString() ?? "",
-              departments: job.allowed_departments?.join(", ") ?? "",
-              graduationYears: job.graduation_years?.join(", ") ?? "",
-              applyDeadline: utcToZonedLocal(job.apply_deadline, tz),
-            }}
-          />
         </CardContent>
       </Card>
     </>

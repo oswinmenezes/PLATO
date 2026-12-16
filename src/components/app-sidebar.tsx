@@ -73,6 +73,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     items: [
       { title: "Dashboard", url: "/company", icon: LayoutDashboardIcon, exact: true },
       { title: "Jobs", url: "/company/jobs", icon: BriefcaseIcon },
+      { title: "Events", url: "/company/events", icon: CalendarDaysIcon },
     ],
   },
   platform_admin: {
