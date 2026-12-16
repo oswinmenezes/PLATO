@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { masteryLevel, type MasteryLevel } from "./mastery";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 
 export type Resource = { title: string; url: string };
 export type Progress = "self" | "check" | null;
@@ -202,7 +202,7 @@ export async function getLesson(supabase: Client, userId: string, lessonId: stri
     .eq("id", lessonId)
     .maybeSingle();
   if (!l || !l.roadmap_milestones) return null;
-  const m = l.roadmap_milestones;
+  const m: any = l.roadmap_milestones;
 
   const [{ milestones }, { data: done }, { data: mastery }, { data: attempt }, { data: mine }] = await Promise.all([
     structure(supabase),
@@ -252,7 +252,7 @@ export type CheckQuestion = { id: string; prompt: string; options: { i: number; 
 
 export async function getTopicCheck(supabase: Client, topicId: string): Promise<CheckQuestion[]> {
   const { data } = await supabase.rpc("topic_check", { p_topic: topicId });
-  return (data ?? []).map((q) => ({ id: q.id, prompt: q.prompt, options: (q.options ?? []) as CheckQuestion["options"] }));
+  return (data ?? []).map((q: any) => ({ id: q.id, prompt: q.prompt, options: (q.options ?? []) as CheckQuestion["options"] }));
 }
 
 export type CheckResult = {

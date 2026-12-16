@@ -58,6 +58,11 @@ export function StaffManager({
                     {m.name ?? "Staff member"}
                     {m.userId === me && <span className="text-muted-foreground"> (you)</span>}
                   </span>
+                  {m.email && (
+                    <a href={`mailto:${m.email}`} className="block truncate text-sm text-muted-foreground hover:text-foreground hover:underline">
+                      {m.email}
+                    </a>
+                  )}
                   <span className="block text-xs text-muted-foreground">Since {formatDate(m.since, tz)}</span>
                 </span>
                 {isRegistrar ? (

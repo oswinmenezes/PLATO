@@ -33,7 +33,7 @@ export function SignupForm() {
 
   if (state.status === "success") {
     return (
-      <Card className="w-full max-w-md">
+      <Card className="animate-in fade-in zoom-in-95 fill-mode-both w-full max-w-lg shadow-lg duration-500 [--card-spacing:--spacing(6)]">
         <CardHeader className="items-center text-center">
           <span className="mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <MailCheckIcon className="size-6" />
@@ -51,9 +51,9 @@ export function SignupForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
+    <Card className="animate-in fade-in zoom-in-95 fill-mode-both w-full max-w-lg shadow-lg duration-500 [--card-spacing:--spacing(6)]">
       <CardHeader>
-        <CardTitle className="text-xl">Create your PLATO account</CardTitle>
+        <CardTitle className="text-2xl">Create your PLATO account</CardTitle>
         <CardDescription>
           Organizations and companies send a short verification request after signing up.
         </CardDescription>

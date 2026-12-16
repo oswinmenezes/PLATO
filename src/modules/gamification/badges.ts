@@ -10,3 +10,15 @@ export const BADGES = [
 ] as const;
 export type BadgeKey = (typeof BADGES)[number]["key"];
 export type EarnedBadge = { badge: BadgeKey; earned_on: string };
+
+export const NO_BADGES_LABEL = "No badges unlocked yet";
+
+/** Human summary for badge counters; zero is never shown as "0/7". */
+export function badgeCountLabel(earned: number): string {
+  return earned === 0 ? NO_BADGES_LABEL : `${earned} of ${BADGES.length} earned`;
+}
+
+/** Shorter form for compact headers and cards. */
+export function badgeShortLabel(earned: number): string {
+  return earned === 0 ? NO_BADGES_LABEL : `${earned}/${BADGES.length}`;
+}

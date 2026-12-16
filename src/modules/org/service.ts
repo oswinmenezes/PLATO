@@ -4,7 +4,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import type { DecisionInput } from "@/lib/schemas/request";
 import type { OrgRequestInput } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 type OrgRow = Database["public"]["Tables"]["organizations"]["Row"];
 
 export type OrgRequest = Pick<
@@ -245,7 +245,7 @@ export type HistoryEntry = { action: string; actorType: string; before: Json; af
 
 export async function recordHistory(supabase: Client, recordId: string): Promise<HistoryEntry[]> {
   const { data } = await supabase.rpc("student_record_history", { p_record: recordId });
-  return (data ?? []).map((h) => ({ action: h.action, actorType: h.actor_type, before: h.before, after: h.after, reason: h.reason, at: h.created_at }));
+  return (data ?? []).map((h: any) => ({ action: h.action, actorType: h.actor_type, before: h.before, after: h.after, reason: h.reason, at: h.created_at }));
 }
 
 export async function setAffiliationStatus(supabase: Client, affiliationId: string, status: "graduated" | "ended", reason?: string) {
@@ -260,7 +260,7 @@ export async function setAffiliationStatus(supabase: Client, affiliationId: stri
 
 // Staff -----------------------------------------------------------------------
 
-export type StaffMember = { userId: string; name: string | null; role: "registrar" | "placement_officer"; since: string };
+export type StaffMember = { userId: string; name: string | null; email: string | null; role: "registrar" | "placement_officer"; since: string };
 export type PendingInvite = { id: string; email: string; role: string; expiresAt: string; createdAt: string };
 
 export async function getStaff(supabase: Client, orgId: string): Promise<{ members: StaffMember[]; invites: PendingInvite[] }> {
@@ -275,13 +275,22 @@ export async function getStaff(supabase: Client, orgId: string): Promise<{ membe
       .order("created_at", { ascending: false }),
   ]);
   const ids = (members ?? []).map((m) => m.user_id);
-  const { data: names } = ids.length
-    ? await supabase.from("profiles").select("id, display_name").in("id", ids)
-    : { data: [] as { id: string; display_name: string | null }[] };
+  let names: { id: string; display_name: string | null }[] | null = [];
+  let emails: { user_id: string; email: string }[] | null = [];
+  if (ids.length) {
+    const [nameRes, emailRes] = await Promise.all([
+      supabase.from("profiles").select("id, display_name").in("id", ids),
+      (supabase as any).rpc("org_staff_emails", { p_org: orgId }),
+    ]);
+    names = (nameRes.data ?? []) as { id: string; display_name: string | null }[];
+    // Best-effort: email RPC may not exist yet in environments without the migration.
+    emails = (emailRes as any)?.error ? [] : (((emailRes as any)?.data ?? []) as { user_id: string; email: string }[]);
+  }
   const nameBy = new Map((names ?? []).map((n) => [n.id, n.display_name]));
+  const emailBy = new Map((emails ?? []).map((e) => [e.user_id, e.email]));
   const now = Date.now();
   return {
-    members: (members ?? []).map((m) => ({ userId: m.user_id, name: nameBy.get(m.user_id) ?? null, role: m.role, since: m.created_at })),
+    members: (members ?? []).map((m) => ({ userId: m.user_id, name: nameBy.get(m.user_id) ?? null, email: emailBy.get(m.user_id) ?? null, role: m.role, since: m.created_at })),
     invites: (invites ?? [])
       .filter((i) => new Date(i.expires_at).getTime() > now)
       .map((i) => ({ id: i.id, email: i.email, role: i.role, expiresAt: i.expires_at, createdAt: i.created_at })),
@@ -322,7 +331,7 @@ export type MyInvite = { id: string; organizationName: string; role: "registrar"
 /** Invites addressed to the signed-in account's email (matched in the database). */
 export async function getMyInvites(supabase: Client): Promise<MyInvite[]> {
   const { data } = await supabase.rpc("my_org_invites");
-  return (data ?? []).map((i) => ({ id: i.id, organizationName: i.organization_name, role: i.role, expiresAt: i.expires_at }));
+  return (data ?? []).map((i: any) => ({ id: i.id, organizationName: i.organization_name, role: i.role, expiresAt: i.expires_at }));
 }
 
 export async function acceptMyInvite(supabase: Client, inviteId: string) {

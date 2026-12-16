@@ -1,9 +1,9 @@
 "use client";
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
-import { ShieldCheckIcon } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { VerifiedTick } from "@/components/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -146,7 +146,7 @@ export function MfaForm() {
           </InputOTP>
         </Field>
         <Button type="submit" className="w-full" disabled={pending || code.length !== 6}>
-          {pending ? <Spinner /> : <ShieldCheckIcon />}
+          {pending ? <Spinner /> : <VerifiedTick />}
           {mode.kind === "enroll" ? "Turn on and continue" : "Verify"}
         </Button>
       </FieldGroup>

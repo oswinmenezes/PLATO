@@ -1,16 +1,20 @@
 import { Building2Icon, ClockIcon, FileTextIcon, LockIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
 import { StatusBadge, UnverifiedBadge } from "@/components/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { DOCUMENT_TYPES } from "@/modules/student/schemas";
-import { getLeaderboardVisibility } from "@/modules/gamification/service";
+import { getLeaderboardVisibility, getXpSummary } from "@/modules/gamification/service";
 import { getStudentOverview, type StudentOverview } from "@/modules/student/service";
 import { AcademicsForm } from "./academics-form";
+import { BadgesCard } from "./badges-card";
 import { AcademicsSummary } from "./academics-summary";
 import { DetailsForm } from "./details-form";
 import { DocumentUpload } from "./document-upload";
@@ -23,13 +27,22 @@ import { TargetsCard } from "./targets-card";
 
 export const metadata: Metadata = { title: "My profile · PLATO" };
 
+const initials = (name: string | null) =>
+  (name ?? "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("") || "?";
+
 export default async function ProfilePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const [overview, onBoards, coding] = await Promise.all([
+  const [overview, onBoards, coding, summary] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),
     getLeaderboardVisibility(supabase, viewer.userId),
     getCodingProfiles(supabase, viewer.userId),
+    getXpSummary(supabase),
   ]);
 
   return (
@@ -38,78 +51,147 @@ export default async function ProfilePage() {
         title="My profile"
         description="Your details are editable. Academic records are locked once verified."
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <CardTitle>Academics</CardTitle>
-              <VerificationBadge overview={overview} />
-            </div>
-            <CardDescription>
-              Verified academics decide which jobs you can apply to. Only your college&apos;s
-              registrar or a Plato admin can verify them.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AcademicsSection overview={overview} userId={viewer.userId} />
-          </CardContent>
-        </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-            <CardDescription>You can change these any time.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DetailsForm overview={overview} />
-          </CardContent>
-        </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Coding activity</CardTitle>
+          <CardDescription>
+            Link LeetCode and GitHub. We check the account is yours with a code in your bio, then show your stats, activity
+            heatmap, languages and projects. Verified profiles can later count as evidence for Plato recommendations.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CodingProfiles
+            profiles={coding}
+            tz={viewer.timezone}
+            belowLeetcode={
+              <>
+                <ProfileSummary
+                  name={overview.displayName}
+                  headline={overview.details.headline}
+                  level={summary.level}
+                  xp={summary.xp}
+                  streak={summary.current_streak}
+                />
+                <BadgesCard badges={summary.badges} tz={viewer.timezone} />
+              </>
+            }
+          />
+        </CardContent>
+      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Coding profiles</CardTitle>
-            <CardDescription>
-              Link LeetCode and GitHub. We check the account is yours with a code in your bio, then show your stats. Verified
-              profiles can later count as evidence for Plato recommendations.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CodingProfiles profiles={coding} tz={viewer.timezone} />
-          </CardContent>
-        </Card>
+      {/* Details and academics get the wider left column; smaller settings stack on the right. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Details</CardTitle>
+              <CardDescription>You can change these any time.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DetailsForm overview={overview} />
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Resume</CardTitle>
-            <CardDescription>
-              Used when you apply. Companies see it only for jobs you apply to.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResumeUpload userId={viewer.userId} currentPath={overview.details.resumePath} />
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <CardTitle>Academics</CardTitle>
+                <VerificationBadge overview={overview} />
+              </div>
+              <CardDescription>
+                Verified academics decide which jobs you can apply to. Only your college&apos;s
+                registrar or a Plato admin can verify them.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AcademicsSection overview={overview} userId={viewer.userId} />
+            </CardContent>
+          </Card>
+        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Privacy</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <LeaderboardPrivacy initial={onBoards} />
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Resume</CardTitle>
+              <CardDescription>
+                Used when you apply. Companies see it only for jobs you apply to.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResumeUpload userId={viewer.userId} currentPath={overview.details.resumePath} />
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Target companies</CardTitle>
-            <CardDescription>Where you want to get placed. Your plan and practice use this.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <TargetsCard targets={overview.targets} />
-          </CardContent>
-        </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Target companies</CardTitle>
+              <CardDescription>Where you want to get placed. Your plan and practice use this.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TargetsCard targets={overview.targets} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Privacy</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <LeaderboardPrivacy initial={onBoards} />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
+  );
+}
+
+/** Compact summary that sits under LeetCode, filling the shorter coding column. */
+function ProfileSummary({
+  name,
+  headline,
+  level,
+  xp,
+  streak,
+}: {
+  name: string | null;
+  headline: string | null;
+  level: number;
+  xp: number;
+  streak: number;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-4" aria-label="Your profile summary">
+      <div className="flex items-center gap-3">
+        <Avatar className="size-12 shrink-0">
+          <AvatarFallback className="text-sm font-semibold">{initials(name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold">{name ?? "Your profile"}</h3>
+          <p className="truncate text-xs text-muted-foreground">
+            {headline ?? "Add a headline and skills below to show what you do."}
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        <div className="rounded-md bg-muted/50 px-2 py-1.5">
+          <p className="text-[11px] text-muted-foreground">Level</p>
+          <p className="font-semibold tabular-nums">{level}</p>
+        </div>
+        <div className="rounded-md bg-muted/50 px-2 py-1.5">
+          <p className="text-[11px] text-muted-foreground">XP</p>
+          <p className="font-semibold tabular-nums">{xp.toLocaleString("en-IN")}</p>
+        </div>
+        <div className="rounded-md bg-muted/50 px-2 py-1.5">
+          <p className="text-[11px] text-muted-foreground">Streak</p>
+          <p className="font-semibold tabular-nums">{streak}d</p>
+        </div>
+      </div>
+      <Button asChild variant="outline" size="sm" className="w-fit">
+        <Link href="/student/leaderboard">View leaderboard</Link>
+      </Button>
+    </section>
   );
 }
 

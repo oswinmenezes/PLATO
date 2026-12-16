@@ -160,7 +160,7 @@ function JoinCard({ event, live }: { event: { kind: string; join_url: string | n
   if (event.kind === "mcq_contest") {
     body = "MCQ contests are taken in the Plato Test App for Windows. The Join button will open it once the app is released.";
   } else if (event.kind === "mock_session") {
-    body = "Mock interview sessions run here in the web app. Joining opens once mock interviews are live.";
+    body = "Mock interview sessions run here in the web app as live voice interviews.";
   } else if (event.join_url) {
     return (
       <Card>

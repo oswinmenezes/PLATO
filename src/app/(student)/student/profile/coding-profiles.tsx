@@ -1,16 +1,28 @@
 "use client";
 
-import { CheckIcon, CopyIcon, ExternalLinkIcon, RefreshCwIcon, ShieldCheckIcon, Trash2Icon } from "lucide-react";
-import { useState, useTransition } from "react";
+import {
+  CheckIcon,
+  Code2Icon,
+  CopyIcon,
+  ExternalLinkIcon,
+  FolderGit2Icon,
+  Layers3Icon,
+  RefreshCwIcon,
+  StarIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
 import { cn } from "cn";
 import { ActivityHeatmap } from "@/components/heatmap";
 import { toast } from "sonner";
-import { IconBadge, UnverifiedBadge } from "@/components/status-badge";
+import { PlainIconBadge, UnverifiedBadge, VerifiedTick } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import type { CodingProfile, GitHubStats, LeetCodeStats, Platform } from "@/modules/student/coding-profiles";
+import type { CodingProfile, GitHubProject, GitHubStats, LeetCodeStats, Platform } from "@/modules/student/coding-profiles";
+import type { ProjectCategory } from "@/modules/student/coding-stats";
 import type { FormState } from "@/lib/forms";
 import { refreshHandleAction, removeHandleAction, saveHandleAction, verifyHandleAction } from "./coding-actions";
 
@@ -44,12 +56,31 @@ function useAction() {
   return { pending, run };
 }
 
-export function CodingProfiles({ profiles, tz }: { profiles: CodingProfile[]; tz: string }) {
+export function CodingProfiles({
+  profiles,
+  tz,
+  belowLeetcode,
+}: {
+  profiles: CodingProfile[];
+  tz: string;
+  /** Extra card rendered under LeetCode so the two columns stay balanced. */
+  belowLeetcode?: ReactNode;
+}) {
   return (
-    <div className="grid min-w-0 gap-4">
-      {(["leetcode", "github"] as const).map((p) => (
-        <PlatformPanel key={p} platform={p} profile={profiles.find((x) => x.platform === p) ?? null} tz={tz} />
-      ))}
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <div className="flex h-full min-w-0 flex-col gap-4">
+        <PlatformPanel
+          platform="leetcode"
+          profile={profiles.find((x) => x.platform === "leetcode") ?? null}
+          tz={tz}
+        />
+        {belowLeetcode && <div className="flex min-h-0 flex-1 flex-col gap-4">{belowLeetcode}</div>}
+      </div>
+      <PlatformPanel
+        platform="github"
+        profile={profiles.find((x) => x.platform === "github") ?? null}
+        tz={tz}
+      />
     </div>
   );
 }
@@ -63,9 +94,9 @@ function PlatformPanel({ platform, profile, tz }: { platform: Platform; profile:
         <h3 className="flex items-center gap-2 font-medium">
           {site.name}
           {profile?.verifiedAt ? (
-            <IconBadge label={`${site.name} account verified`}>
-              <ShieldCheckIcon />
-            </IconBadge>
+            <PlainIconBadge label={`${site.name} account verified`}>
+              <VerifiedTick />
+            </PlainIconBadge>
           ) : profile ? (
             <UnverifiedBadge label="Not verified yet" />
           ) : null}
@@ -174,7 +205,7 @@ function VerifySteps({ profile, onChange }: { profile: CodingProfile; onChange: 
       </ol>
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending} onClick={() => run(() => verifyHandleAction(profile.platform))}>
-          {pending ? <Spinner /> : <ShieldCheckIcon />}
+          {pending ? <Spinner /> : <VerifiedTick />}
           Verify
         </Button>
         <Button variant="outline" onClick={onChange} disabled={pending}>
@@ -297,8 +328,13 @@ function LeetCodeView({ s, fetchedAt }: { s: LeetCodeStats; fetchedAt: string | 
           {s.activeDays !== undefined && <Stat label="Active days (year)" value={s.activeDays} />}
         </div>
       </div>
-      {s.calendar && fetchedAt ? (
-        <ActivityHeatmap calendar={s.calendar} end={fetchedAt} unit="submission" summary={{ activeDays: s.activeDays }} />
+      {s.calendar && Object.keys(s.calendar).length > 0 ? (
+        <ActivityHeatmap
+          calendar={s.calendar}
+          end={fetchedAt ?? Object.keys(s.calendar).sort().at(-1)!}
+          unit="submission"
+          summary={{ activeDays: s.activeDays ?? Object.keys(s.calendar).length }}
+        />
       ) : (
         <p className="text-xs text-muted-foreground">Refresh to load your submission heatmap.</p>
       )}
@@ -306,22 +342,141 @@ function LeetCodeView({ s, fetchedAt }: { s: LeetCodeStats; fetchedAt: string | 
   );
 }
 
-function GitHubView({ s, fetchedAt }: { s: GitHubStats; fetchedAt: string | null }) {
+/** Hue-free chips built from semantic tokens: shade, never hue, carries the category. */
+const CATEGORY_STYLE: Record<ProjectCategory, string> = {
+  Web: "bg-primary/10 text-foreground",
+  "Data & ML": "bg-foreground/15 text-foreground",
+  Mobile: "bg-secondary text-foreground",
+  DevOps: "bg-muted text-foreground",
+  Systems: "bg-accent text-accent-foreground",
+  Games: "border bg-background text-foreground",
+  Other: "bg-muted text-muted-foreground",
+};
+
+function SectionTitle({
+  icon: Icon,
+  children,
+  aside,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+  aside?: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex items-center justify-between gap-2">
+      <h4 className="flex items-center gap-1.5 text-sm font-medium">
+        <Icon className="size-4 text-muted-foreground" />
+        {children}
+      </h4>
+      {aside}
+    </div>
+  );
+}
+
+function GitHubView({ s, fetchedAt }: { s: GitHubStats; fetchedAt: string | null }) {
+  const days = s.calendar ? Object.keys(s.calendar).length : 0;
+  const end = fetchedAt ?? (days ? Object.keys(s.calendar!).sort().at(-1)! : undefined);
+
+  return (
+    <div className="flex min-w-0 flex-col gap-5">
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Public repos" value={s.repos} />
         <Stat label="Stars earned" value={s.stars} />
         <Stat label="Followers" value={s.followers} />
       </div>
+
+      <section className="flex min-w-0 flex-col gap-2">
+        <SectionTitle
+          icon={Layers3Icon}
+          aside={
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {(s.contributions ?? days).toLocaleString("en-IN")} contributions
+            </span>
+          }
+        >
+          Contribution activity
+        </SectionTitle>
+        {s.calendar && days > 0 && end ? (
+          <ActivityHeatmap
+            calendar={s.calendar}
+            end={end}
+            unit="contribution"
+            summary={{ total: s.contributions, activeDays: days }}
+          />
+        ) : (
+          <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+            No heatmap yet. Refresh this profile to load the past year of contributions.
+          </p>
+        )}
+      </section>
+
       {s.languages.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Top languages: {s.languages.map((l) => `${l.name} (${l.repos})`).join(", ")}
-        </p>
+        <section className="flex flex-col gap-2">
+          <SectionTitle icon={Code2Icon}>Top languages</SectionTitle>
+          <ul className="flex flex-wrap gap-2">
+            {s.languages.map((l) => (
+              <li key={l.name} className="flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs">
+                <span className="font-medium">{l.name}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {l.repos} {l.repos === 1 ? "repo" : "repos"}
+                </span>
+                {l.stars > 0 && (
+                  <span className="flex items-center gap-0.5 text-muted-foreground tabular-nums">
+                    <StarIcon className="size-3" />
+                    {l.stars.toLocaleString("en-IN")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      {s.calendar && fetchedAt ? (
-        <ActivityHeatmap calendar={s.calendar} end={fetchedAt} unit="contribution" summary={{ total: s.contributions }} />
-      ) : null}
+
+      {s.projects && s.projects.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionTitle icon={FolderGit2Icon} aside={<span className="text-xs text-muted-foreground">{s.projects.length} projects</span>}>
+            Projects
+          </SectionTitle>
+          <ul className="flex max-h-80 flex-col divide-y overflow-y-auto overscroll-contain rounded-md border pr-1">
+            {s.projects.map((project) => (
+              <ProjectRow key={project.name} project={project} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
+  );
+}
+
+function ProjectRow({ project: p }: { project: GitHubProject }) {
+  return (
+    <li>
+      <a
+        href={p.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex flex-col gap-1.5 p-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-3"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="truncate font-medium">{p.name}</span>
+            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", CATEGORY_STYLE[p.category])}>
+              {p.category}
+            </span>
+          </span>
+          {p.description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{p.description}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+          {p.language && <span>{p.language}</span>}
+          {p.stars > 0 && (
+            <span className="flex items-center gap-1 tabular-nums">
+              <StarIcon className="size-3.5" />
+              {p.stars.toLocaleString("en-IN")}
+            </span>
+          )}
+          <ExternalLinkIcon className="size-3.5" />
+        </span>
+      </a>
+    </li>
   );
 }

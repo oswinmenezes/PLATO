@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { SelfServiceAccountType, SignInInput, SignUpInput } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 
 export type AuthResult =
   | { ok: true; needsEmailConfirmation?: boolean }

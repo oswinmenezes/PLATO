@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 
 export type SkillBadgeStatus = "none" | "applied" | "scheduled" | "passed" | "failed";
 
@@ -51,7 +51,7 @@ export async function listSkillBadges(supabase: Client, userId: string): Promise
       icon: b.icon,
       roadmapSlug: b.roadmap_slug,
       roadmapTitle: b.roadmap_slug ? (roadmapTitles.get(b.roadmap_slug) ?? null) : null,
-      topics: b.topic_ids.map((id) => ({ id, name: names.get(id) ?? id, passed: passedTopics.has(id) })),
+      topics: b.topic_ids.map((id: any) => ({ id, name: names.get(id) ?? id, passed: passedTopics.has(id) })),
       questionCount: b.question_count,
       minutes: b.minutes,
       passPercent: b.pass_percent,

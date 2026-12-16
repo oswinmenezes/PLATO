@@ -2,23 +2,28 @@
 
 import {
   AwardIcon,
+  BookOpenIcon,
   BriefcaseIcon,
   Building2Icon,
   CalendarDaysIcon,
-  CalendarRangeIcon,
+  ClipboardCheckIcon,
   LayoutDashboardIcon,
+  MessagesSquareIcon,
+  NotebookPenIcon,
   RouteIcon,
   SendIcon,
-  ShieldCheckIcon,
+  SparklesIcon,
   TrophyIcon,
   UserCogIcon,
   UserRoundIcon,
+  UserSearchIcon,
   UsersRoundIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type * as React from "react";
 import { NavMain } from "@/components/nav-main";
+import { VerifiedTick } from "@/components/status-badge";
 import {
   Sidebar,
   SidebarContent,
@@ -39,13 +44,18 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Student",
     items: [
       { title: "Dashboard", url: "/student", icon: LayoutDashboardIcon, exact: true },
+      { title: "My learning", url: "/student/my-learning", icon: BookOpenIcon },
       { title: "Roadmap", url: "/student/roadmap", icon: RouteIcon },
       { title: "Jobs", url: "/student/jobs", icon: BriefcaseIcon },
       { title: "My applications", url: "/student/applications", icon: SendIcon },
       { title: "Events", url: "/student/events", icon: CalendarDaysIcon },
-      { title: "Calendar", url: "/student/calendar", icon: CalendarRangeIcon },
+      { title: "Planner", url: "/student/planner", icon: NotebookPenIcon },
+      { title: "Mock interviews", url: "/student/interviews", icon: MessagesSquareIcon },
+      { title: "Aptitude quizzes", url: "/student/quizzes", icon: ClipboardCheckIcon },
+      { title: "Smart practice", url: "/student/practice", icon: SparklesIcon },
       { title: "Badges", url: "/student/badges", icon: AwardIcon },
       { title: "Leaderboard", url: "/student/leaderboard", icon: TrophyIcon },
+      { title: "Discover people", url: "/student/people", icon: UserSearchIcon },
       { title: "My profile", url: "/student/profile", icon: UserRoundIcon },
     ],
   },
@@ -68,7 +78,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Plato admin",
     items: [
       { title: "Overview", url: "/admin", icon: LayoutDashboardIcon, exact: true },
-      { title: "Verification", url: "/admin/verification", icon: ShieldCheckIcon },
+      { title: "Verification", url: "/admin/verification", icon: VerifiedTick },
       { title: "Events", url: "/admin/events", icon: CalendarDaysIcon },
     ],
   },
@@ -86,12 +96,12 @@ export function AppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="PLATO">
               <Link href={nav.items[0].url}>
-                <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <GraduationCapIcon className="size-4" />
+                <span className="flex aspect-square size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
+                  <GraduationCapIcon className="size-5" />
                 </span>
-                <span className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-semibold">PLATO</span>
-                  <span className="truncate text-xs text-muted-foreground">{nav.label}</span>
+                <span className="grid flex-1 text-left leading-tight">
+                  <span className="truncate text-base font-semibold tracking-tight">PLATO</span>
+                  <span className="truncate text-sm text-muted-foreground">{nav.label}</span>
                 </span>
               </Link>
             </SidebarMenuButton>

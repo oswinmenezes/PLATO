@@ -30,6 +30,9 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-chart-blue: var(--chart-blue);
+  --color-chart-orange: var(--chart-orange);
+  --color-heatmap: var(--heatmap);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -60,8 +63,7 @@
  * Components must use semantic classes (bg-primary, text-muted-foreground,
  * bg-xp, text-warning, ...), never hex values or Tailwind palette classes.
  *
- * Palette: forest emerald primary, warm stone neutrals, amber reserved for
- * XP/streaks/badges. No blue anywhere.
+ * Palette: black and white (monochrome). No color accents.
  * Status convention: verified = primary + shield-check icon,
  * pending = outlined warning + clock icon, rejected = destructive + x icon,
  * XP/streak = filled xp + flame/star icon.
@@ -69,98 +71,109 @@
 :root {
   --radius: 0.625rem;
 
-  --background: #fafaf9;
-  --foreground: #1c1917;
+  --background: #ffffff;
+  --foreground: #111111;
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #111111;
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
+  --popover-foreground: #111111;
 
-  --primary: #047857;
+  --primary: #111111;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f4;
-  --secondary-foreground: #292524;
-  --muted: #f5f5f4;
-  --muted-foreground: #57534e;
-  --accent: #ecfdf5;
-  --accent-foreground: #064e3b;
-  --destructive: #dc2626;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #1a1a1a;
+  --muted: #f5f5f5;
+  --muted-foreground: #666666;
+  --accent: #f0f0f0;
+  --accent-foreground: #111111;
+  --destructive: #3a3a3a;
 
-  /* Gamification (XP, streaks, badges): filled amber */
-  --xp: #f59e0b;
-  --xp-foreground: #1c1917;
-  /* Pending status: outlined amber, darker for AA text contrast */
-  --warning: #b45309;
+  /* Gamification (XP, streaks, badges): monochrome */
+  --xp: #1a1a1a;
+  --xp-foreground: #ffffff;
+  /* Pending status: outlined, monochrome */
+  --warning: #555555;
   --warning-foreground: #ffffff;
-  /* Problem difficulty (LeetCode-style easy / medium / hard). */
-  --easy: #0f9488;
-  --medium: #d97706;
-  --hard: #dc2626;
+  /* Problem difficulty (LeetCode-style easy / medium / hard) as distinct grays. */
+  --easy: #a3a3a3;
+  --medium: #666666;
+  --hard: #1a1a1a;
 
-  --border: #e7e5e4;
-  --input: #d6d3d1;
-  --ring: #047857;
+  /* Activity heatmap */
+  --heatmap: #7c3aed;
 
-  --chart-1: #059669;
-  --chart-2: #d97706;
-  --chart-3: #78716c;
-  --chart-4: #be185d;
-  --chart-5: #65a30d;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #111111;
 
-  --sidebar: #f5f5f4;
-  --sidebar-foreground: #1c1917;
-  --sidebar-primary: #047857;
+  --chart-1: #111111;
+  --chart-2: #444444;
+  --chart-3: #777777;
+  --chart-4: #aaaaaa;
+  --chart-5: #d4d4d4;
+  /* Insight charts only (user-requested): blue/orange for series contrast. */
+  --chart-blue: #2563eb;
+  --chart-orange: #ea580c;
+
+  --sidebar: #fafafa;
+  --sidebar-foreground: #111111;
+  --sidebar-primary: #111111;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7e5e4;
-  --sidebar-accent-foreground: #1c1917;
-  --sidebar-border: #e7e5e4;
-  --sidebar-ring: #047857;
+  --sidebar-accent: #ebebeb;
+  --sidebar-accent-foreground: #111111;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #111111;
 }
 
 .dark {
-  --background: #0f1411;
-  --foreground: #f5f5f4;
-  --card: #161d18;
-  --card-foreground: #f5f5f4;
-  --popover: #161d18;
-  --popover-foreground: #f5f5f4;
+  --background: #0a0a0a;
+  --foreground: #f5f5f5;
+  --card: #141414;
+  --card-foreground: #f5f5f5;
+  --popover: #141414;
+  --popover-foreground: #f5f5f5;
 
-  --primary: #34d399;
-  --primary-foreground: #052e1f;
-  --secondary: #1f2922;
-  --secondary-foreground: #f5f5f4;
-  --muted: #1f2922;
-  --muted-foreground: #a8a29e;
-  --accent: #1f2922;
-  --accent-foreground: #f5f5f4;
-  --destructive: #f87171;
+  --primary: #f5f5f5;
+  --primary-foreground: #111111;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #f5f5f5;
+  --muted: #1f1f1f;
+  --muted-foreground: #a3a3a3;
+  --accent: #1f1f1f;
+  --accent-foreground: #f5f5f5;
+  --destructive: #c2c2c2;
 
-  --xp: #fbbf24;
-  --xp-foreground: #1c1917;
-  --warning: #fbbf24;
-  --warning-foreground: #1c1917;
-  --easy: #2dd4bf;
-  --medium: #fbbf24;
-  --hard: #f87171;
+  --xp: #f5f5f5;
+  --xp-foreground: #111111;
+  --warning: #d4d4d4;
+  --warning-foreground: #111111;
+  --easy: #737373;
+  --medium: #a3a3a3;
+  --hard: #f5f5f5;
 
-  --border: rgb(255 255 255 / 10%);
-  --input: rgb(255 255 255 / 15%);
-  --ring: #34d399;
+  /* Activity heatmap */
+  --heatmap: #a78bfa;
 
-  --chart-1: #34d399;
-  --chart-2: #fbbf24;
-  --chart-3: #a8a29e;
-  --chart-4: #f472b6;
-  --chart-5: #a3e635;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 16%);
+  --ring: #f5f5f5;
 
-  --sidebar: #121915;
-  --sidebar-foreground: #f5f5f4;
-  --sidebar-primary: #34d399;
-  --sidebar-primary-foreground: #052e1f;
-  --sidebar-accent: #1f2922;
-  --sidebar-accent-foreground: #f5f5f4;
-  --sidebar-border: rgb(255 255 255 / 10%);
-  --sidebar-ring: #34d399;
+  --chart-1: #f5f5f5;
+  --chart-2: #c2c2c2;
+  --chart-3: #8f8f8f;
+  --chart-4: #5c5c5c;
+  --chart-5: #333333;
+  --chart-blue: #60a5fa;
+  --chart-orange: #fb923c;
+
+  --sidebar: #0f0f0f;
+  --sidebar-foreground: #f5f5f5;
+  --sidebar-primary: #f5f5f5;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #f5f5f5;
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --sidebar-ring: #f5f5f5;
 }
 
 @layer base {

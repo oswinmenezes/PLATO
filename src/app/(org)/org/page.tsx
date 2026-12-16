@@ -1,11 +1,14 @@
-import { ClockIcon, ShieldCheckIcon, ShieldOffIcon, UploadIcon, UserPlusIcon, UsersIcon, type LucideIcon } from "lucide-react";
+import { ClockIcon, ShieldOffIcon, UploadIcon, UserPlusIcon, UsersIcon, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
+import { VerifiedTick } from "@/components/status-badge";
+import { OrgInterviewSection, OrgMarketSection, OrgPlacementSection } from "@/components/market-insights";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireOrgStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
+import { getOrgInterviewInsights, getOrgMarketInsights, getOrgPlacementInsights } from "@/modules/insights/service";
 import { getMyOrganization, getRoster, getStaff } from "@/modules/org/service";
 
 export const metadata: Metadata = { title: "Organization dashboard · PLATO" };
@@ -14,10 +17,13 @@ export default async function OrgDashboard() {
   const viewer = await requireOrgStaff();
   const isRegistrar = viewer.org!.role === "registrar";
   const supabase = await createClient();
-  const [org, roster, staff] = await Promise.all([
+  const [org, roster, staff, market, interviews, placements] = await Promise.all([
     getMyOrganization(supabase, viewer.userId),
     getRoster(supabase, viewer.org!.id, isRegistrar),
     getStaff(supabase, viewer.org!.id),
+    getOrgMarketInsights(viewer.org!.id),
+    getOrgInterviewInsights(viewer.org!.id),
+    getOrgPlacementInsights(viewer.org!.id),
   ]);
   const joined = roster.filter((r) => r.linked);
   const active = joined.filter((r) => r.affiliation?.status === "active").length;
@@ -25,7 +31,7 @@ export default async function OrgDashboard() {
   const attention = roster.filter((r) => !r.linked && !["waiting", "hidden"].includes(r.codeState)).length;
   const stats: { label: string; value: number; icon: LucideIcon; hint: string }[] = [
     { label: "Students on record", value: roster.length, icon: UsersIcon, hint: "From your imports" },
-    { label: "Joined and verified", value: joined.length, icon: ShieldCheckIcon, hint: `${active} currently studying` },
+    { label: "Joined and verified", value: joined.length, icon: VerifiedTick, hint: `${active} currently studying` },
     { label: "Waiting to join", value: waiting, icon: ClockIcon, hint: "Code sent, not used yet" },
     ...(isRegistrar ? [{ label: "Need a new code", value: attention, icon: ShieldOffIcon, hint: "Expired, revoked or no code" }] : []),
   ];
@@ -82,7 +88,9 @@ export default async function OrgDashboard() {
           </Button>
         </CardContent>
       </Card>
-      <p className="text-sm text-muted-foreground">Readiness analytics and contests for your college arrive in a later release.</p>
+      <OrgPlacementSection data={placements} />
+      <OrgMarketSection data={market} />
+      <OrgInterviewSection data={interviews} />
     </>
   );
 }

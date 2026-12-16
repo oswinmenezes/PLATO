@@ -3,9 +3,7 @@ import {
   BriefcaseIcon,
   CalendarClockIcon,
   CalendarDaysIcon,
-  ClipboardListIcon,
-  RouteIcon,
-  ShieldCheckIcon,
+  ListFilterIcon,
   TrophyIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -20,16 +18,20 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Progress } from "@/components/ui/progress";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, utcToZonedLocal } from "@/lib/time";
 import { listEventsForStudent } from "@/modules/events/service";
-import { BADGES } from "@/modules/gamification/badges";
+import { badgeShortLabel } from "@/modules/gamification/badges";
 import { levelProgress } from "@/modules/gamification/levels";
 import { getXpSummary } from "@/modules/gamification/service";
 import { APPLICATION_STATUS_LABELS, PIPELINE } from "@/modules/recruitment/schemas";
 import { listJobsForStudent, listMyApplications } from "@/modules/recruitment/service";
+import { getCodingProfiles } from "@/modules/student/coding-profiles";
 import { getStudentOverview, isOnboarded } from "@/modules/student/service";
+import { buildStudentChecklist } from "@/modules/planner/today";
 import { getRoadmapOverview } from "@/modules/roadmap/service";
+import { CodingSnapshot } from "./coding-snapshot";
 import { buildDeadlines } from "./deadlines";
+import { TodaysChecklist } from "./my-learning/todays-checklist";
 
 export const metadata: Metadata = { title: "Student dashboard · PLATO" };
 
@@ -38,16 +40,19 @@ export default async function StudentDashboard() {
   const supabase = await createClient();
   if (!(await isOnboarded(supabase, viewer.userId))) redirect("/welcome");
 
-  const [overview, jobs, applications, events, xp, roadmap] = await Promise.all([
+  const [overview, jobs, applications, events, xp, roadmap, coding] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),
     listJobsForStudent(supabase, viewer.userId),
     listMyApplications(supabase, viewer.userId),
     listEventsForStudent(supabase, viewer.userId),
     getXpSummary(supabase),
     getRoadmapOverview(supabase, viewer.userId),
+    getCodingProfiles(supabase, viewer.userId),
   ]);
-  const road = roadmap.followingSlug ? roadmap.view : null;
+  const view = roadmap.followingSlug ? roadmap.view : null;
   const tz = viewer.timezone;
+  const today = utcToZonedLocal(new Date().toISOString(), tz).slice(0, 10);
+  const checklist = await buildStudentChecklist(supabase, viewer.userId, today, view);
   const openJobs = jobs.filter((j) => j.acceptingApplications);
   const eligibleOpen = openJobs.filter((j) => j.eligibility.eligible && !j.applicationStatus);
   const activeApps = applications.filter((a) => !["selected", "rejected", "withdrawn"].includes(a.status));
@@ -68,72 +73,29 @@ export default async function StudentDashboard() {
         }
       />
 
-      {/* 1. Today's work comes first (study planner arrives in Phase 5). */}
+      {/* 1. Today's work comes first, built from the saved planner plan. */}
+      <TodaysChecklist
+        items={checklist.items}
+        pace={checklist.pace}
+        planTitle={checklist.planTitle}
+        planDay={checklist.planDay}
+      />
+
+      {/* LeetCode and GitHub activity, pinned near the top of the dashboard. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ClipboardListIcon className="size-5 text-primary" />
-            Today&apos;s work
-          </CardTitle>
+          <CardTitle>Coding activity</CardTitle>
           <CardDescription>
-            Your daily study plan is coming next: a short checklist with time estimates, built from
-            your roadmap, weak topics and deadlines. Until then, continue your roadmap.
+            Your verified LeetCode and GitHub activity. Open your profile to manage accounts and see projects.
           </CardDescription>
           <CardAction>
-            <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Coming soon</span>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/student/profile">Manage</Link>
+            </Button>
           </CardAction>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {road ? (
-            <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <div className="flex justify-between gap-2 text-sm">
-                  <span className="truncate">
-                    {road.next ? (
-                      <>
-                        <span className="text-muted-foreground">Next lesson: </span>
-                        <span className="font-medium">{road.next.title}</span>
-                      </>
-                    ) : (
-                      <span className="font-medium">Every topic learned</span>
-                    )}
-                  </span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{road.percent}%</span>
-                </div>
-                <Progress value={road.percent} aria-label={`${road.title}: ${road.percent}% complete`} />
-              </div>
-              <Button asChild>
-                <Link href={road.next ? `/student/roadmap/${road.next.id}` : "/student/roadmap"}>
-                  <RouteIcon />
-                  {road.next ? "Continue roadmap" : "View roadmap"}
-                </Link>
-              </Button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm">Start a roadmap to get a step-by-step path through placement topics.</p>
-              <Button asChild>
-                <Link href="/student/roadmap">
-                  <RouteIcon />
-                  Choose a roadmap
-                </Link>
-              </Button>
-            </div>
-          )}
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button asChild variant="outline">
-              <Link href="/student/events">
-                <CalendarDaysIcon />
-                Join an event
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/student/jobs">
-                <BriefcaseIcon />
-                Browse jobs
-              </Link>
-            </Button>
-          </div>
+        <CardContent>
+          <CodingSnapshot profiles={coding} />
         </CardContent>
       </Card>
 
@@ -142,7 +104,7 @@ export default async function StudentDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheckIcon className="size-5 text-primary" />
+              <ListFilterIcon className="size-5 text-primary" />
               Eligibility
             </CardTitle>
             <CardAction>
@@ -308,7 +270,7 @@ export default async function StudentDashboard() {
             </div>
             <div className="flex flex-col gap-2">
               <span className="text-sm">
-                Badges <span className="text-muted-foreground tabular-nums">{xp.badges.length}/{BADGES.length}</span>
+                Badges <span className="text-muted-foreground">{badgeShortLabel(xp.badges.length)}</span>
               </span>
               <BadgeCollection badges={xp.badges} tz={tz} />
             </div>

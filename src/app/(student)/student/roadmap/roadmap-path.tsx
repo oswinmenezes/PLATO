@@ -7,11 +7,11 @@ import {
   ClipboardCheckIcon,
   ClockIcon,
   ExternalLinkIcon,
-  ShieldCheckIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "cn";
+import { VerifiedTick } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { LessonSummary, Milestone } from "@/modules/roadmap/service";
@@ -20,7 +20,7 @@ import { LearnedButton } from "./learned-button";
 export const minutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ""}` : `${m}m`);
 
 function StateIcon({ lesson }: { lesson: LessonSummary }) {
-  if (lesson.progress === "check") return <ShieldCheckIcon className="size-4 shrink-0" aria-label="Check passed" />;
+  if (lesson.progress === "check") return <VerifiedTick className="size-4 shrink-0" aria-label="Check passed" />;
   if (lesson.progress === "self") return <CircleCheckIcon className="size-4 shrink-0 text-primary" aria-label="Learned" />;
   if (lesson.mastery === "weak") return <CircleAlertIcon className="size-4 shrink-0 text-destructive" aria-label="Needs revision" />;
   if (lesson.optional) return <CircleDashedIcon className="size-4 shrink-0 text-muted-foreground" aria-label="Optional" />;
@@ -30,7 +30,7 @@ function StateIcon({ lesson }: { lesson: LessonSummary }) {
 export function Legend() {
   const items = [
     { icon: <CircleCheckIcon className="size-4 text-primary" />, label: "Learned" },
-    { icon: <ShieldCheckIcon className="size-4 text-primary" />, label: "Check passed (+XP)" },
+    { icon: <VerifiedTick className="size-4" />, label: "Check passed (+XP)" },
     { icon: <CircleAlertIcon className="size-4 text-destructive" />, label: "Needs revision" },
     { icon: <CircleDashedIcon className="size-4 text-muted-foreground" />, label: "Optional" },
   ];

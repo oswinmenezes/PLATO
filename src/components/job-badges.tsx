@@ -1,15 +1,15 @@
 import {
   CircleCheckIcon,
+  CircleHelpIcon,
   CircleXIcon,
   ClipboardPenIcon,
   ListChecksIcon,
   SendIcon,
-  ShieldQuestionIcon,
   TrophyIcon,
   UndoIcon,
   UsersIcon,
 } from "lucide-react";
-import { IconBadge } from "@/components/status-badge";
+import { PlainIconBadge } from "@/components/status-badge";
 import type { Eligibility } from "@/modules/recruitment/eligibility";
 import { APPLICATION_STATUS_LABELS } from "@/modules/recruitment/schemas";
 
@@ -17,22 +17,22 @@ import { APPLICATION_STATUS_LABELS } from "@/modules/recruitment/schemas";
 export function EligibilityBadge({ eligibility }: { eligibility: Eligibility }) {
   if (!eligibility.verified) {
     return (
-      <IconBadge label="Verify your academics to see eligibility" variant="outline" className="text-muted-foreground">
-        <ShieldQuestionIcon />
-      </IconBadge>
+      <PlainIconBadge label="Verify your academics to see eligibility" variant="outline">
+        <CircleHelpIcon />
+      </PlainIconBadge>
     );
   }
   if (eligibility.eligible) {
     return (
-      <IconBadge label="You are eligible">
+      <PlainIconBadge label="You are eligible">
         <CircleCheckIcon />
-      </IconBadge>
+      </PlainIconBadge>
     );
   }
   return (
-    <IconBadge label={`Not eligible: ${eligibility.reasons.join("; ")}`} variant="destructive">
+    <PlainIconBadge label={`Not eligible: ${eligibility.reasons.join("; ")}`} variant="destructive">
       <CircleXIcon />
-    </IconBadge>
+    </PlainIconBadge>
   );
 }
 
@@ -51,8 +51,8 @@ export function ApplicationStatusBadge({ status }: { status: keyof typeof STAGE_
   const Icon = STAGE_ICON[status];
   const variant = status === "rejected" ? "destructive" : status === "withdrawn" ? "outline" : status === "selected" ? "default" : "secondary";
   return (
-    <IconBadge label={`Application: ${APPLICATION_STATUS_LABELS[status]}`} variant={variant}>
+    <PlainIconBadge label={`Application: ${APPLICATION_STATUS_LABELS[status]}`} variant={variant}>
       <Icon />
-    </IconBadge>
+    </PlainIconBadge>
   );
 }

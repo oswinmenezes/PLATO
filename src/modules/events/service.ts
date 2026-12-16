@@ -4,7 +4,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { zonedLocalToUtc } from "@/lib/time";
 import type { EventFormInput, ResultRow } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
 
 export type Result = { ok: true; message?: string } | { ok: false; message: string };

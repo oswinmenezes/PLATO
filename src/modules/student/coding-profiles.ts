@@ -2,8 +2,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/lib/supabase/database.types";
+import { normalizeCodingStats } from "./coding-stats-shape";
+import { classifyProject, parseGitHubContributions, type ProjectCategory } from "./coding-stats";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 
 export const PLATFORMS = ["leetcode", "github"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -22,11 +24,24 @@ export type LeetCodeStats = {
   streak?: number;
   activeDays?: number;
 };
+export type GitHubProject = {
+  name: string;
+  description: string | null;
+  language: string | null;
+  stars: number;
+  url: string;
+  topics: string[];
+  updatedAt: string | null;
+  category: ProjectCategory;
+};
+
 export type GitHubStats = {
   repos: number;
   followers: number;
   stars: number;
-  languages: { name: string; repos: number }[];
+  languages: { name: string; repos: number; stars: number }[];
+  /** Older stored profiles may not have these yet until stats are refreshed. */
+  projects?: GitHubProject[];
   calendar?: Calendar;
   contributions?: number;
 };
@@ -152,6 +167,29 @@ async function fetchGitHubCalendar(handle: string, token: string): Promise<{ cal
   }
 }
 
+/**
+ * Public contribution feed, used when GITHUB_TOKEN is not configured (or the
+ * authenticated GraphQL call fails). Keeps the heatmap working out of the box.
+ */
+async function fetchPublicCalendar(handle: string): Promise<{ calendar: Calendar; total: number } | null> {
+  try {
+    const res = await fetch(
+      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(handle)}?y=last`,
+      { signal: AbortSignal.timeout(TIMEOUT), cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      contributions?: { date: string; count: number }[];
+      total?: { lastYear?: number };
+    };
+    if (!Array.isArray(json.contributions)) return null;
+    const parsed = parseGitHubContributions(json.contributions);
+    return { calendar: parsed.calendar, total: json.total?.lastYear ?? parsed.total };
+  } catch {
+    return null;
+  }
+}
+
 async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
   const headers: Record<string, string> = { Accept: "application/vnd.github+json", "User-Agent": UA };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
@@ -170,11 +208,47 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
       signal: AbortSignal.timeout(TIMEOUT),
       cache: "no-store",
     });
-    const repos = reposRes.ok ? ((await reposRes.json()) as { fork: boolean; stargazers_count: number; language: string | null }[]) : [];
-    const own = repos.filter((r) => !r.fork);
-    const langs = new Map<string, number>();
-    for (const r of own) if (r.language) langs.set(r.language, (langs.get(r.language) ?? 0) + 1);
-    const cal = process.env.GITHUB_TOKEN ? await fetchGitHubCalendar(handle, process.env.GITHUB_TOKEN) : null;
+    type Repo = {
+      name: string;
+      description: string | null;
+      language: string | null;
+      stargazers_count: number;
+      html_url: string;
+      topics?: string[];
+      pushed_at: string | null;
+      fork: boolean;
+      archived: boolean;
+    };
+    const repos = reposRes.ok ? ((await reposRes.json()) as Repo[]) : [];
+    const own = repos.filter((r) => !r.fork && !r.archived);
+    const langs = new Map<string, { repos: number; stars: number }>();
+    for (const r of own) {
+      if (!r.language) continue;
+      const entry = langs.get(r.language) ?? { repos: 0, stars: 0 };
+      entry.repos += 1;
+      entry.stars += r.stargazers_count;
+      langs.set(r.language, entry);
+    }
+    const cal =
+      (process.env.GITHUB_TOKEN ? await fetchGitHubCalendar(handle, process.env.GITHUB_TOKEN) : null) ??
+      (await fetchPublicCalendar(handle));
+    const projects = [...own]
+      .sort((a, b) => b.stargazers_count - a.stargazers_count || (b.pushed_at ?? "").localeCompare(a.pushed_at ?? ""))
+      .map((r) => ({
+        name: r.name,
+        description: r.description,
+        language: r.language,
+        stars: r.stargazers_count,
+        url: r.html_url,
+        topics: (r.topics ?? []).slice(0, 6),
+        updatedAt: r.pushed_at,
+        category: classifyProject({
+          name: r.name,
+          description: r.description,
+          language: r.language,
+          topics: r.topics ?? [],
+        }),
+      }));
     return {
       ok: true,
       bio: u.bio ?? "",
@@ -182,7 +256,11 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
         repos: u.public_repos,
         followers: u.followers,
         stars: own.reduce((s, r) => s + r.stargazers_count, 0),
-        languages: [...langs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, repos: n })),
+        languages: [...langs.entries()]
+          .sort((a, b) => b[1].repos - a[1].repos || b[1].stars - a[1].stars)
+          .slice(0, 6)
+          .map(([name, v]) => ({ name, ...v })),
+        projects,
         calendar: cal?.calendar,
         contributions: cal?.total,
       },
@@ -205,7 +283,7 @@ export async function getCodingProfiles(supabase: Client, userId: string): Promi
     token: r.verify_token,
     verifiedAt: r.verified_at,
     fetchedAt: r.last_fetched_at,
-    stats: r.verified_at ? (r.stats as CodingProfile["stats"]) : null,
+    stats: r.verified_at ? normalizeCodingStats(r.platform as Platform, r.stats) : null,
   }));
 }
 

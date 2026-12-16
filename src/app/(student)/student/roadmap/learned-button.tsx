@@ -1,9 +1,10 @@
 "use client";
 
-import { CircleCheckIcon, CircleIcon, ShieldCheckIcon } from "lucide-react";
+import { CircleCheckIcon, CircleIcon } from "lucide-react";
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { VerifiedTick } from "@/components/status-badge";
 import { Spinner } from "@/components/ui/spinner";
 import type { Progress } from "@/modules/roadmap/service";
 import { setLearnedAction } from "./actions";
@@ -14,7 +15,7 @@ export function LearnedButton({ lessonId, progress, onDone }: { lessonId: string
   if (progress === "check") {
     return (
       <Button variant="secondary" disabled>
-        <ShieldCheckIcon />
+        <VerifiedTick />
         Check passed
       </Button>
     );

@@ -7,10 +7,19 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { applyBadgeAction, withdrawBadgeAction } from "./actions";
 
-export function ApplyBadgeButton({ slug, name }: { slug: string; name: string }) {
+export function ApplyBadgeButton({
+  slug,
+  name,
+  className,
+}: {
+  slug: string;
+  name: string;
+  className?: string;
+}) {
   const [pending, start] = useTransition();
   return (
     <Button
+      className={className}
       disabled={pending}
       onClick={() =>
         start(async () => {
@@ -27,11 +36,18 @@ export function ApplyBadgeButton({ slug, name }: { slug: string; name: string })
   );
 }
 
-export function WithdrawBadgeButton({ applicationId }: { applicationId: string }) {
+export function WithdrawBadgeButton({
+  applicationId,
+  className,
+}: {
+  applicationId: string;
+  className?: string;
+}) {
   const [pending, start] = useTransition();
   return (
     <Button
       variant="outline"
+      className={className}
       disabled={pending}
       onClick={() =>
         start(async () => {

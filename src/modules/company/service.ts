@@ -4,7 +4,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import type { DecisionInput } from "@/lib/schemas/request";
 import type { CompanyRequestInput } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 type CompanyRow = Database["public"]["Tables"]["companies"]["Row"];
 
 export type CompanyRequest = Pick<

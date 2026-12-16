@@ -1,7 +1,15 @@
+import type { CSSProperties } from "react";
 import { cn } from "cn";
 import { buildHeatmap } from "@/lib/heatmap";
 
-const LEVEL = ["bg-muted", "bg-primary/25", "bg-primary/50", "bg-primary/75", "bg-primary"] as const;
+const LEVEL_CLASS = ["bg-muted", "", "", "", ""] as const;
+const LEVEL_STYLE: Array<CSSProperties | undefined> = [
+  { backgroundColor: "color-mix(in srgb, var(--foreground) 8%, transparent)" },
+  { backgroundColor: "color-mix(in srgb, var(--heatmap) 25%, transparent)" },
+  { backgroundColor: "color-mix(in srgb, var(--heatmap) 50%, transparent)" },
+  { backgroundColor: "color-mix(in srgb, var(--heatmap) 72%, transparent)" },
+  { backgroundColor: "var(--heatmap)" },
+];
 const DAYS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
 /** Year activity grid. `unit` is the singular noun, e.g. "submission". */
@@ -56,7 +64,12 @@ export function ActivityHeatmap({
                 <div key={wi} className="flex flex-col gap-[3px]">
                   {week.map((c, di) =>
                     c ? (
-                      <span key={di} title={`${plural(c.count)} on ${fmt(c.date)}`} className={cn("size-2.5 rounded-[2px]", LEVEL[c.level])} />
+                      <span
+                        key={di}
+                        title={`${plural(c.count)} on ${fmt(c.date)}`}
+                        className={cn("size-2.5 rounded-[2px]", LEVEL_CLASS[c.level])}
+                        style={LEVEL_STYLE[c.level]}
+                      />
                     ) : (
                       <span key={di} className="size-2.5" />
                     ),
@@ -69,8 +82,8 @@ export function ActivityHeatmap({
       </div>
       <div className="flex items-center justify-end gap-1 text-[10px] text-muted-foreground" aria-hidden>
         Less
-        {LEVEL.map((l) => (
-          <span key={l} className={cn("size-2.5 rounded-[2px]", l)} />
+        {LEVEL_CLASS.map((cls, i) => (
+          <span key={i} className={cn("size-2.5 rounded-[2px]", cls)} style={LEVEL_STYLE[i]} />
         ))}
         More
       </div>

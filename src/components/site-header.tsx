@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button";
 /** Slim top header for the public landing page and auth screens. */
 export function SiteHeader({ showAuthLinks = true }: { showAuthLinks?: boolean }) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4">
+    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
+      <div className="flex h-16 w-full items-center justify-between gap-2 px-4 sm:px-6">
         <Brand />
         <nav className="flex items-center gap-1">
           {showAuthLinks && (

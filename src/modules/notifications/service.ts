@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import type { NotificationCategory } from "./categories";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 
 export type InboxItem = {
   id: string;

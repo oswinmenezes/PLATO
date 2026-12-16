@@ -7,7 +7,7 @@ import type {
   TargetCompanyInput,
 } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 type Tables = Database["public"]["Tables"];
 type AcademicsRow = Tables["student_academics"]["Row"];
 
@@ -285,7 +285,7 @@ export type DirectoryOrg = { id: string; name: string; city: string | null; stat
 /** Verified organizations a student can say they belong to (names and places only). */
 export async function getOrganizationDirectory(supabase: Client): Promise<DirectoryOrg[]> {
   const { data } = await supabase.rpc("organization_directory");
-  return (data ?? []).map((o) => ({ id: o.id, name: o.name, city: o.city, state: o.state }));
+  return (data ?? []).map((o: any) => ({ id: o.id, name: o.name, city: o.city, state: o.state }));
 }
 
 /** Join code for the chosen organization (a code for another org is refused generically). */

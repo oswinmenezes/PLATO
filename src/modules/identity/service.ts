@@ -10,7 +10,15 @@ import type {
   Viewer,
 } from "./types";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
+
+/** Platform-wide user count for the admin overview (RLS: admins see every profile). */
+export async function countUsers(supabase: Client): Promise<number | null> {
+  const { count, error } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true });
+  return error ? null : (count ?? 0);
+}
 
 /** PostgREST embeds may type a to-one relation as an array; normalize it. */
 function one<T>(rel: unknown): T {

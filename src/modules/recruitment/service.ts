@@ -5,7 +5,7 @@ import { zonedLocalToUtc } from "@/lib/time";
 import { checkEligibility, type Eligibility, type VerifiedAcademics } from "./eligibility";
 import type { JobFormInput } from "./schemas";
 
-type Client = SupabaseClient<Database>;
+type Client = SupabaseClient<any>;
 type JobRow = Database["public"]["Tables"]["jobs"]["Row"];
 export type ApplicationStatus = Database["public"]["Enums"]["application_status"];
 export type Result = { ok: true; message?: string } | { ok: false; message: string; reasons?: string[] };

@@ -1,6 +1,6 @@
 "use client";
 
-import { UserCheckIcon, UserPlusIcon } from "lucide-react";
+import { TrophyIcon, UserCheckIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { EarnedBadges } from "@/components/achievement-badges";
@@ -22,7 +22,15 @@ export const initials = (name: string | null) =>
     .join("") || "?";
 
 /** Public card: name, avatar, level, XP, streaks, badges. No academics or contact details. */
-export function ProfileCardDialog({ userId, onClose }: { userId: string | null; onClose: () => void }) {
+export function ProfileCardDialog({
+  userId,
+  onClose,
+  onFollowChange,
+}: {
+  userId: string | null;
+  onClose: () => void;
+  onFollowChange?: (userId: string, following: boolean) => void;
+}) {
   const [card, setCard] = useState<ProfileCard | null | undefined>(undefined);
   const [pending, start] = useTransition();
 
@@ -38,7 +46,7 @@ export function ProfileCardDialog({ userId, onClose }: { userId: string | null; 
 
   return (
     <Dialog open={userId !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent className="sm:max-w-lg">
         {card === undefined ? (
           <div className="flex flex-col items-center gap-3 py-4" aria-busy="true">
             <DialogTitle className="sr-only">Loading profile</DialogTitle>
@@ -66,6 +74,27 @@ export function ProfileCardDialog({ userId, onClose }: { userId: string | null; 
             <p className="text-sm text-muted-foreground">
               Longest streak: {card.longest_streak} {card.longest_streak === 1 ? "day" : "days"}
             </p>
+            {(card.rankings ?? []).length > 0 && (
+              <section className="w-full rounded-lg border p-3 text-left" aria-label="Rankings">
+                <h4 className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <TrophyIcon className="size-3.5" />
+                  Rankings
+                </h4>
+                <ul className="grid grid-cols-2 gap-2">
+                  {card.rankings.map((r) => (
+                    <li key={r.metric} className="min-w-0 rounded-md bg-muted/50 px-2 py-1.5">
+                      <p className="truncate text-[11px] text-muted-foreground">{r.label}</p>
+                      <p className="text-sm font-semibold tabular-nums">
+                        {r.rank ? `#${r.rank}` : "–"}
+                        <span className="ml-1 text-xs font-normal text-muted-foreground">
+                          {r.value.toLocaleString("en-IN")} {r.unit}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <EarnedBadges badges={card.badges} />
             {!card.is_me && (
               <Button
@@ -73,9 +102,14 @@ export function ProfileCardDialog({ userId, onClose }: { userId: string | null; 
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
-                    const ok = await followAction(card.user_id, !card.following);
-                    if (ok) setCard({ ...card, following: !card.following });
-                    else toast.error("Could not update. Please try again.");
+                    const next = !card.following;
+                    const ok = await followAction(card.user_id, next);
+                    if (ok) {
+                      setCard({ ...card, following: next });
+                      onFollowChange?.(card.user_id, next);
+                    } else {
+                      toast.error("Could not update. Please try again.");
+                    }
                   })
                 }
               >

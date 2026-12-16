@@ -1,8 +1,8 @@
 import { CrownIcon, FlagIcon, FlameIcon, MedalIcon, StarIcon, TrophyIcon, ZapIcon } from "lucide-react";
 import { cn } from "cn";
-import { IconBadge } from "@/components/status-badge";
+import { PlainIconBadge } from "@/components/status-badge";
 import { formatDate } from "@/lib/time";
-import { BADGES, type BadgeKey, type EarnedBadge } from "@/modules/gamification/badges";
+import { BADGES, badgeCountLabel, NO_BADGES_LABEL, type BadgeKey, type EarnedBadge } from "@/modules/gamification/badges";
 
 const ICON: Record<BadgeKey, typeof FlagIcon> = {
   first_contest: FlagIcon,
@@ -32,21 +32,26 @@ export function AchievementBadge({
     ? `${meta.name} (locked): ${meta.howTo}`
     : `${meta.name}${earnedOn ? `, earned ${formatDate(`${earnedOn}T12:00:00Z`, tz)}` : ""}`;
   return (
-    <IconBadge
+    <PlainIconBadge
       label={label}
-      variant={locked ? "outline" : undefined}
-      className={cn("h-7 px-2 [&>svg]:size-4!", locked ? "text-muted-foreground opacity-60" : "bg-xp text-xp-foreground")}
+      variant={locked ? "outline" : "default"}
+      className={cn(
+        "size-7 [&>svg]:size-6",
+        locked ? "text-muted-foreground/45" : "text-xp drop-shadow-sm",
+      )}
     >
       <Icon />
-    </IconBadge>
+    </PlainIconBadge>
   );
 }
 
 /** Earned badges only (what other students see). */
 export function EarnedBadges({ badges, tz }: { badges: EarnedBadge[]; tz?: string }) {
-  if (badges.length === 0) return null;
+  if (badges.length === 0) {
+    return <p className="text-sm text-muted-foreground">{NO_BADGES_LABEL}</p>;
+  }
   return (
-    <div className="flex flex-wrap justify-center gap-1.5" aria-label="Badges">
+    <div className="flex flex-wrap justify-center gap-3" aria-label="Badges">
       {badges.map((b) => (
         <AchievementBadge key={b.badge} badge={b.badge} earnedOn={b.earned_on} tz={tz} />
       ))}
@@ -54,12 +59,24 @@ export function EarnedBadges({ badges, tz }: { badges: EarnedBadge[]; tz?: strin
   );
 }
 
-/** The full set for the student themselves: earned first, then locked. */
-export function BadgeCollection({ badges, tz }: { badges: EarnedBadge[]; tz?: string }) {
+/** Earned badges first, then locked ones; nothing at all when none are earned. */
+export function BadgeCollection({
+  badges,
+  tz,
+  className,
+}: {
+  badges: EarnedBadge[];
+  tz?: string;
+  className?: string;
+}) {
   const earned = new Map(badges.map((b) => [b.badge, b.earned_on]));
+  if (earned.size === 0) return null;
   const ordered = [...BADGES].sort((a, b) => Number(earned.has(b.key)) - Number(earned.has(a.key)));
   return (
-    <div className="flex flex-wrap gap-1.5" aria-label={`Badges: ${earned.size} of ${BADGES.length} earned`}>
+    <div
+      className={cn("flex flex-wrap items-center gap-3", className)}
+      aria-label={`Badges: ${badgeCountLabel(earned.size)}`}
+    >
       {ordered.map((b) => (
         <AchievementBadge key={b.key} badge={b.key} earnedOn={earned.get(b.key)} locked={!earned.has(b.key)} tz={tz} />
       ))}

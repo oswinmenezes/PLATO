@@ -1,15 +1,16 @@
-import { EyeOffIcon } from "lucide-react";
+import { EyeOffIcon, UserSearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
 import { BadgeCollection } from "@/components/achievement-badges";
 import { StreakBadge, XpBadge } from "@/components/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { BADGES } from "@/modules/gamification/badges";
+import { badgeShortLabel } from "@/modules/gamification/badges";
 import { levelProgress } from "@/modules/gamification/levels";
 import {
   BOARDS,
@@ -29,7 +30,13 @@ const EMPTY: Record<Board, string> = {
   overall: "Earn XP by taking part in contests and practice.",
   weekly: "Nobody has earned XP this week yet (weeks start Monday, IST).",
   org: "Join your college with a join code to see your college board.",
-  following: "Follow classmates from their profile cards to compare streaks.",
+  following: "Follow people from Discover people to compare streaks.",
+};
+
+const EMPTY_METRIC: Partial<Record<Metric, string>> = {
+  dsa: "Link and verify your LeetCode profile to join the DSA board.",
+  github_contributions: "Link and verify your GitHub profile to join the contributions board.",
+  github_stars: "Link and verify your GitHub profile to join the stars board.",
 };
 
 export default async function LeaderboardPage({ searchParams }: PageProps<"/student/leaderboard">) {
@@ -47,47 +54,67 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/stud
 
   return (
     <>
-      <PageHeader title="Leaderboard" description="XP comes only from verified activity, never from ticking boxes." />
+      <PageHeader
+        title="Leaderboard"
+        description="XP comes only from verified activity, never from ticking boxes."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/student/people">
+              <UserSearchIcon />
+              Discover people
+            </Link>
+          </Button>
+        }
+      />
+
       <Card>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-2">
-            <XpBadge xp={summary.xp} />
-            <StreakBadge days={summary.current_streak} />
-          </div>
-          <div className="flex flex-1 flex-col gap-1.5">
-            <div className="flex justify-between text-sm">
-              <span className="font-medium">Level {progress.level}</span>
-              <span className="text-muted-foreground tabular-nums">
-                {summary.xp} / {progress.to} XP
-              </span>
+            <div className="flex items-center gap-2">
+              <XpBadge xp={summary.xp} />
+              <StreakBadge days={summary.current_streak} />
             </div>
-            <Progress value={progress.ratio * 100} aria-label={`Progress to level ${progress.level + 1}`} />
+            <div className="flex flex-1 flex-col gap-1.5">
+              <div className="flex justify-between text-sm">
+                <span className="font-medium">Level {progress.level}</span>
+                <span className="text-muted-foreground tabular-nums">
+                  {summary.xp} / {progress.to} XP
+                </span>
+              </div>
+              <Progress value={progress.ratio * 100} aria-label={`Progress to level ${progress.level + 1}`} />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Longest streak{" "}
+              <span className="font-medium text-foreground tabular-nums">{summary.longest_streak}</span>{" "}
+              {summary.longest_streak === 1 ? "day" : "days"}
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Longest streak <span className="font-medium text-foreground tabular-nums">{summary.longest_streak}</span>{" "}
-            {summary.longest_streak === 1 ? "day" : "days"}
-          </p>
-          </div>
-          <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center">
-            <span className="text-sm font-medium">
-              Badges <span className="text-muted-foreground tabular-nums">{summary.badges.length}/{BADGES.length}</span>
+          <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center">
+            <span className="shrink-0 text-sm font-medium">
+              Badges{" "}
+              <span className="text-muted-foreground tabular-nums">
+                {badgeShortLabel(summary.badges.length)}
+              </span>
             </span>
             <BadgeCollection badges={summary.badges} tz={viewer.timezone} />
           </div>
         </CardContent>
       </Card>
+
       {!visible && (
         <Alert>
           <EyeOffIcon />
           <AlertDescription>
             You are hidden from other students. You still see your own rank.{" "}
-            <Link href="/student/profile" className="underline">Change this</Link>
+            <Link href="/student/profile" className="underline">
+              Change this
+            </Link>
           </AlertDescription>
         </Alert>
       )}
+
       <BoardControls board={board} metric={metric} />
-      <BoardList rows={rows} metric={metric} emptyText={EMPTY[board]} />
+      <BoardList rows={rows} metric={metric} emptyText={EMPTY_METRIC[metric] ?? EMPTY[board]} />
     </>
   );
 }
