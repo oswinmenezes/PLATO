@@ -1,19 +1,17 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
 import { getTodaysSuggestions } from "@/modules/interviews";
 import {
   buildTodaysChecklist,
   selectPlanTasksForDay,
   type ChecklistItem,
   type ChecklistPace,
-  type ChecklistRoadmapView,
 } from "./checklist-plan";
 import { getChecklistState } from "./checklist";
 import { listStudyPlans } from "./plans";
-import { planCoversDay } from "./plan-timeline";
+import type { getActiveRoadmap } from "@/modules/roadmap/service";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient;
 
 export type StudentChecklist = {
   items: ChecklistItem[];
@@ -30,15 +28,17 @@ export async function buildStudentChecklist(
   supabase: Client,
   userId: string,
   today: string,
-  view: ChecklistRoadmapView,
+  roadmapRequest: ReturnType<typeof getActiveRoadmap>,
 ): Promise<StudentChecklist> {
-  const [state, plans, suggestions] = await Promise.all([
+  const [state, plans, suggestions, roadmap] = await Promise.all([
     getChecklistState(supabase, userId, today),
-    listStudyPlans(supabase, userId),
+    listStudyPlans(supabase, userId, today),
     getTodaysSuggestions(supabase, userId, today),
+    roadmapRequest,
   ]);
 
-  const todayPlan = plans.find((plan) => planCoversDay(plan.request, today)) ?? null;
+  const view = roadmap.followingSlug ? roadmap.view : null;
+  const todayPlan = plans[0] ?? null;
   const selection = selectPlanTasksForDay(
     todayPlan,
     today,

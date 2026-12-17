@@ -29,6 +29,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import type { SessionDetail } from "@/modules/interviews/service";
+import { ResetCountButton } from "../reset-count-button";
 import { useLiveInterview } from "./use-live-interview";
 
 function clock(ms: number): string {
@@ -83,14 +84,15 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
           <Spinner className="size-6" />
           <p className="font-medium">Analysing your interview…</p>
           <p className="max-w-md text-sm text-muted-foreground">
-            Plato is scoring your confidence, vocabulary, relevance, clarity and fluency. This takes a few seconds.
+            Plato is scoring your knowledge, confidence, relevance, clarity, fluency and vocabulary. This takes a few seconds.
           </p>
         </CardContent>
       </Card>
     );
   }
 
-  if (live.phase === "idle" || live.phase === "connecting" || (live.phase === "error" && !live.canRetryAnalysis)) {
+  const limited = live.phase === "limited" || live.phase === "resetting";
+  if (limited || live.phase === "idle" || live.phase === "connecting" || (live.phase === "error" && !live.canRetryAnalysis)) {
     const resuming = session.startedAt !== null;
     return (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
@@ -115,11 +117,19 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
                 {live.error}
               </p>
             )}
-            <div>
-              <Button size="lg" onClick={() => void live.start()} disabled={live.phase === "connecting"}>
-                {live.phase === "connecting" ? <Spinner /> : <MicIcon />}
-                {live.phase === "connecting" ? "Connecting…" : resuming ? "Rejoin interview" : "Start interview"}
-              </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {limited ? (
+                <Button size="lg" onClick={live.resetLimit} disabled={live.phase === "resetting"}>
+                  {live.phase === "resetting" ? <Spinner /> : <RotateCcwIcon />}
+                  {live.phase === "resetting" ? "Resetting…" : "Reset count"}
+                </Button>
+              ) : (
+                <Button size="lg" onClick={() => void live.start()} disabled={live.phase === "connecting"}>
+                  {live.phase === "connecting" ? <Spinner /> : <MicIcon />}
+                  {live.phase === "connecting" ? "Connecting…" : resuming ? "Rejoin interview" : "Start interview"}
+                </Button>
+              )}
+              {!limited && live.phase !== "connecting" && <ResetCountButton />}
             </div>
           </CardContent>
         </Card>

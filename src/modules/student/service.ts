@@ -7,7 +7,7 @@ import type {
   TargetCompanyInput,
 } from "./schemas";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient;
 type Tables = Database["public"]["Tables"];
 type AcademicsRow = Tables["student_academics"]["Row"];
 
@@ -38,6 +38,29 @@ export type StudentOverview = {
   latestDocument: { id: string; docType: string; status: string; rejectionReason: string | null; createdAt: string } | null;
 };
 
+async function loadTargets(supabase: Client, userId: string): Promise<StudentOverview["targets"]> {
+  const targets = await supabase
+    .from("student_target_companies")
+    .select("id, company_name, role, assessment_type, target_date")
+    .eq("student_id", userId)
+    .order("created_at");
+  return (targets.data ?? []).map((t) => ({
+    id: t.id,
+    companyName: t.company_name,
+    role: t.role,
+    assessmentType: t.assessment_type,
+    targetDate: t.target_date,
+  }));
+}
+
+export async function getLearningProfile(supabase: Client, userId: string) {
+  const [details, targets] = await Promise.all([
+    supabase.from("student_profiles").select("skills, domain_interests").eq("user_id", userId).maybeSingle(),
+    loadTargets(supabase, userId),
+  ]);
+  return { details: { skills: details.data?.skills ?? [], domains: details.data?.domain_interests ?? [] }, targets };
+}
+
 /** Everything the profile page needs for the signed-in student (RLS: own rows). */
 export async function getStudentOverview(supabase: Client, userId: string): Promise<StudentOverview> {
   const [profile, details, targets, academics, affiliation, doc] = await Promise.all([
@@ -47,11 +70,7 @@ export async function getStudentOverview(supabase: Client, userId: string): Prom
       .select("headline, phone, contact_email, skills, domain_interests, links, onboarded_at, resume_path")
       .eq("user_id", userId)
       .maybeSingle(),
-    supabase
-      .from("student_target_companies")
-      .select("id, company_name, role, assessment_type, target_date")
-      .eq("student_id", userId)
-      .order("created_at"),
+    loadTargets(supabase, userId),
     supabase
       .from("student_academics")
       .select("id, organization_id, legal_name, usn, department, graduation_date, cgpa, backlogs, status, verified_by_type, verified_at")
@@ -88,13 +107,7 @@ export async function getStudentOverview(supabase: Client, userId: string): Prom
       onboarded: Boolean(d?.onboarded_at),
       resumePath: d?.resume_path ?? null,
     },
-    targets: (targets.data ?? []).map((t) => ({
-      id: t.id,
-      companyName: t.company_name,
-      role: t.role,
-      assessmentType: t.assessment_type,
-      targetDate: t.target_date,
-    })),
+    targets,
     academics: academics.data ?? null,
     college: affiliation.data ? { id: affiliation.data.organization_id, name: orgName ?? "Your college" } : null,
     latestDocument: doc.data
@@ -110,7 +123,8 @@ export async function getStudentOverview(supabase: Client, userId: string): Prom
 }
 
 export async function isOnboarded(supabase: Client, userId: string): Promise<boolean> {
-  const { data } = await supabase.from("student_profiles").select("onboarded_at").eq("user_id", userId).maybeSingle();
+  const { data, error } = await supabase.from("student_profiles").select("onboarded_at").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("Could not check onboarding status.");
   return Boolean(data?.onboarded_at);
 }
 
@@ -285,7 +299,7 @@ export type DirectoryOrg = { id: string; name: string; city: string | null; stat
 /** Verified organizations a student can say they belong to (names and places only). */
 export async function getOrganizationDirectory(supabase: Client): Promise<DirectoryOrg[]> {
   const { data } = await supabase.rpc("organization_directory");
-  return (data ?? []).map((o: any) => ({ id: o.id, name: o.name, city: o.city, state: o.state }));
+  return (data ?? []).map((o: DirectoryOrg) => ({ id: o.id, name: o.name, city: o.city, state: o.state }));
 }
 
 /** Join code for the chosen organization (a code for another org is refused generically). */

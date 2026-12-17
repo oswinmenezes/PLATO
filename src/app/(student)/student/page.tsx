@@ -1,3 +1,4 @@
+import { StudyDayRefresh } from "./study-day-refresh";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -8,7 +9,6 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { BadgeCollection } from "@/components/achievement-badges";
 import { PageHeader } from "@/components/dashboard-shell";
 import { ApplicationStatusBadge } from "@/components/job-badges";
@@ -16,19 +16,17 @@ import { StatusBadge, StreakBadge, UnverifiedBadge, XpBadge } from "@/components
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { requireStudent } from "@/lib/auth/guards";
-import { createClient } from "@/lib/supabase/server";
+import { requireOnboardedStudent } from "../student-access";
 import { formatDateTime, utcToZonedLocal } from "@/lib/time";
-import { listEventsForStudent } from "@/modules/events/service";
+import { listCalendarEvents } from "@/modules/events/service";
 import { badgeShortLabel } from "@/modules/gamification/badges";
 import { levelProgress } from "@/modules/gamification/levels";
 import { getXpSummary } from "@/modules/gamification/service";
 import { APPLICATION_STATUS_LABELS, PIPELINE } from "@/modules/recruitment/schemas";
-import { listJobsForStudent, listMyApplications } from "@/modules/recruitment/service";
+import { getStudentSchedule } from "@/modules/recruitment/student-schedule";
 import { getCodingProfiles } from "@/modules/student/coding-profiles";
-import { getStudentOverview, isOnboarded } from "@/modules/student/service";
 import { buildStudentChecklist } from "@/modules/planner/today";
-import { getRoadmapOverview } from "@/modules/roadmap/service";
+import { getActiveRoadmap } from "@/modules/roadmap/service";
 import { CodingSnapshot } from "./coding-snapshot";
 import { buildDeadlines } from "./deadlines";
 import { TodaysChecklist } from "./my-learning/todays-checklist";
@@ -36,29 +34,22 @@ import { TodaysChecklist } from "./my-learning/todays-checklist";
 export const metadata: Metadata = { title: "Student dashboard · PLATO" };
 
 export default async function StudentDashboard() {
-  const viewer = await requireStudent();
-  const supabase = await createClient();
-  if (!(await isOnboarded(supabase, viewer.userId))) redirect("/welcome");
+  const { viewer, supabase } = await requireOnboardedStudent();
 
-  const [overview, jobs, applications, events, xp, roadmap, coding] = await Promise.all([
-    getStudentOverview(supabase, viewer.userId),
-    listJobsForStudent(supabase, viewer.userId),
-    listMyApplications(supabase, viewer.userId),
-    listEventsForStudent(supabase, viewer.userId),
-    getXpSummary(supabase),
-    getRoadmapOverview(supabase, viewer.userId),
-    getCodingProfiles(supabase, viewer.userId),
-  ]);
-  const view = roadmap.followingSlug ? roadmap.view : null;
   const tz = viewer.timezone;
   const today = utcToZonedLocal(new Date().toISOString(), tz).slice(0, 10);
-  const checklist = await buildStudentChecklist(supabase, viewer.userId, today, view);
-  const openJobs = jobs.filter((j) => j.acceptingApplications);
-  const eligibleOpen = openJobs.filter((j) => j.eligibility.eligible && !j.applicationStatus);
+  const [{ jobs, applications, academics: a, collegeName }, events, xp, checklist, coding] = await Promise.all([
+    getStudentSchedule(supabase, viewer.userId),
+    listCalendarEvents(supabase, viewer.userId),
+    getXpSummary(supabase),
+    buildStudentChecklist(supabase, viewer.userId, today, getActiveRoadmap(supabase, viewer.userId)),
+    getCodingProfiles(supabase, viewer.userId),
+  ]);
+  const openJobs = jobs.filter((j) => !j.applied);
+  const eligibleOpen = openJobs.filter((j) => j.eligible);
   const activeApps = applications.filter((a) => !["selected", "rejected", "withdrawn"].includes(a.status));
   const deadlines = buildDeadlines({ jobs: eligibleOpen, events, days: 14 });
   const progress = levelProgress(xp.xp);
-  const a = overview.academics;
 
   return (
     <>
@@ -74,7 +65,9 @@ export default async function StudentDashboard() {
       />
 
       {/* 1. Today's work comes first, built from the saved planner plan. */}
+      <StudyDayRefresh today={today} tz={tz} />
       <TodaysChecklist
+        key={today}
         items={checklist.items}
         pace={checklist.pace}
         planTitle={checklist.planTitle}
@@ -111,7 +104,7 @@ export default async function StudentDashboard() {
               {a?.status === "verified" ? (
                 <StatusBadge
                   status="approved"
-                  label={a.verified_by_type === "registrar" ? `Verified by ${overview.college?.name ?? "your college"}` : "Verified by Plato (documents)"}
+                  label={a.verified_by_type === "registrar" ? `Verified by ${collegeName ?? "your college"}` : "Verified by Plato (documents)"}
                 />
               ) : a?.status === "pending" ? (
                 <StatusBadge status="pending" label="Under review" />
@@ -126,7 +119,7 @@ export default async function StudentDashboard() {
                 <p>
                   You are eligible for{" "}
                   <span className="font-semibold tabular-nums">{eligibleOpen.length}</span> of{" "}
-                  <span className="tabular-nums">{openJobs.filter((j) => !j.applicationStatus).length}</span> open jobs
+                  <span className="tabular-nums">{openJobs.length}</span> open jobs
                   you haven&apos;t applied to.
                 </p>
                 <p className="text-muted-foreground">

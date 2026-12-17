@@ -1,6 +1,5 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
+import { isAuthRetryableFetchError, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   Aal,
   AccountType,
@@ -10,7 +9,7 @@ import type {
   Viewer,
 } from "./types";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient;
 
 /** Platform-wide user count for the admin overview (RLS: admins see every profile). */
 export async function countUsers(supabase: Client): Promise<number | null> {
@@ -35,16 +34,18 @@ function one<T>(rel: unknown): T {
  */
 export async function getViewer(supabase: Client): Promise<Viewer | null> {
   const { data: claimsData, error } = await supabase.auth.getClaims();
+  if (isAuthRetryableFetchError(error)) throw new Error("Could not check the session.");
   if (error || !claimsData?.claims?.sub) return null;
 
   const userId = claimsData.claims.sub;
   const aal: Aal = claimsData.claims.aal === "aal2" ? "aal2" : "aal1";
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("account_type, display_name, role_confirmed_at, timezone")
     .eq("id", userId)
     .maybeSingle();
+  if (profileError) throw new Error("Could not load the account.");
   if (!profile) return null;
 
   const accountType = profile.account_type as AccountType;

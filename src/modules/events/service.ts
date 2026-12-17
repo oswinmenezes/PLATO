@@ -4,7 +4,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { zonedLocalToUtc } from "@/lib/time";
 import type { EventFormInput, ResultRow } from "./schemas";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient;
 type EventRow = Database["public"]["Tables"]["events"]["Row"];
 
 export type Result = { ok: true; message?: string } | { ok: false; message: string };
@@ -24,23 +24,39 @@ export type StudentEvent = EventSummary & {
 const COLUMNS =
   "id, title, description, kind, owner_type, mode, location, join_url, starts_at, ends_at, registration_closes_at, capacity, registered_count, status, results_published_at";
 
-/** Events this student can see (RLS decides), with their registration and published result. */
-export async function listEventsForStudent(supabase: Client, userId: string): Promise<StudentEvent[]> {
-  const [events, regs, results] = await Promise.all([
-    supabase.from("events").select(COLUMNS).order("starts_at", { ascending: true }).limit(300),
+/** Keep results, descriptions and meeting links on the event pages. */
+export async function listCalendarEvents(supabase: Client, userId: string) {
+  const [events, regs] = await Promise.all([
+    supabase.from("events")
+      .select("id, title, status, mode, location, starts_at, registration_closes_at")
+      .order("starts_at").limit(300),
     supabase.from("event_registrations").select("event_id").eq("student_id", userId).eq("status", "registered"),
-    supabase.from("event_results").select("event_id, rank, score, remarks").eq("student_id", userId),
   ]);
-  const registered = new Set((regs.data ?? []).map((r) => r.event_id));
-  const resultBy = new Map((results.data ?? []).map((r) => [r.event_id, r]));
-  return (events.data ?? []).map((e) => {
-    const r = resultBy.get(e.id);
-    return {
-      ...e,
-      registered: registered.has(e.id),
-      result: r ? { rank: r.rank, score: r.score === null ? null : Number(r.score), remarks: r.remarks } : null,
-    };
-  });
+  const registered = new Set((regs.data ?? []).map(r => r.event_id));
+  return (events.data ?? []).map(e => ({ ...e, registered: registered.has(e.id) }));
+}
+
+export type EventListing = Omit<StudentEvent, "join_url" | "result" | "results_published_at">;
+
+/** Page through all visible events in a stable order, including those beyond the API row cap. */
+export async function listEventsForStudent(supabase: Client, userId: string): Promise<EventListing[]> {
+  const listings: EventListing[] = [];
+  const size = 250;
+  for (let offset = 0; ; offset += size) {
+    const { data, error } = await supabase.from("events")
+      .select("id, title, description, kind, owner_type, mode, location, starts_at, ends_at, registration_closes_at, capacity, registered_count, status, event_registrations(student_id)")
+      .neq("status", "draft")
+      .eq("event_registrations.student_id", userId)
+      .eq("event_registrations.status", "registered")
+      .order("starts_at").order("id")
+      .range(offset, offset + size - 1);
+    if (error) throw new Error("Could not load events.", { cause: error });
+    for (const row of data ?? []) {
+      const { event_registrations, ...event } = row;
+      listings.push({ ...event, registered: event_registrations.length > 0 });
+    }
+    if (!data || data.length < size) return listings;
+  }
 }
 
 export async function getEventForStudent(supabase: Client, userId: string, id: string): Promise<StudentEvent | null> {
@@ -188,7 +204,7 @@ export async function replaceEventQuestions(
   questions: EventQuestion[],
 ): Promise<Result> {
   // Replace-all keeps order simple for the form.
-  const { error: delErr } = await (supabase.from("event_questions" as any) as any).delete().eq("event_id", eventId);
+  const { error: delErr } = await supabase.from("event_questions").delete().eq("event_id", eventId);
   if (delErr) return { ok: false, message: "Could not save questions." };
   if (questions.length === 0) return { ok: true };
   const rows = questions.map((q, i) => ({
@@ -199,17 +215,17 @@ export async function replaceEventQuestions(
     correct_index: q.correctIndex,
     explanation: q.explanation ?? "",
   }));
-  const { error } = await (supabase.from("event_questions" as any) as any).insert(rows);
+  const { error } = await supabase.from("event_questions").insert(rows);
   if (error) return { ok: false, message: "Could not save questions." };
   return { ok: true };
 }
 
 export async function listEventQuestions(supabase: Client, eventId: string): Promise<(EventQuestion & { id: string })[]> {
-  const { data } = await (supabase.from("event_questions" as any) as any)
+  const { data } = await supabase.from("event_questions")
     .select("id, prompt, options, correct_index, explanation, position")
     .eq("event_id", eventId)
     .order("position", { ascending: true });
-  return (data ?? []).map((q: any) => ({
+  return (data ?? []).map((q) => ({
     id: q.id as string,
     prompt: q.prompt as string,
     options: (q.options as string[]) ?? [],

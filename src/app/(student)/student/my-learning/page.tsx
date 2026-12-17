@@ -1,3 +1,4 @@
+import { StudyDayRefresh } from "../study-day-refresh";
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -22,11 +23,11 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime, utcToZonedLocal } from "@/lib/time";
 import { listSkillBadges } from "@/modules/gamification/skill-badges";
 import { buildStudentChecklist } from "@/modules/planner/today";
-import { getRoadmapOverview } from "@/modules/roadmap/service";
+import { getActiveRoadmap } from "@/modules/roadmap/service";
 import { getCodingProfiles } from "@/modules/student/coding-profiles";
-import { getStudentOverview } from "@/modules/student/service";
-import { listEventsForStudent } from "@/modules/events/service";
-import { listJobsForStudent, listMyApplications } from "@/modules/recruitment/service";
+import { getLearningProfile } from "@/modules/student/service";
+import { listCalendarEvents } from "@/modules/events/service";
+import { getStudentSchedule } from "@/modules/recruitment/student-schedule";
 import { CodingSnapshot } from "../coding-snapshot";
 import { MasteryBadge } from "../roadmap/mastery-badge";
 import { buildCalendarItems, type CalendarItem, type CalendarKind } from "../planner/items";
@@ -54,29 +55,22 @@ export default async function MyLearningPage() {
   const supabase = await createClient();
   const tz = viewer.timezone;
   const today = utcToZonedLocal(new Date().toISOString(), tz).slice(0, 10);
-  const [roadmap, coding, overview, skillBadges, events, jobs, applications] =
+  const roadmapRequest = getActiveRoadmap(supabase, viewer.userId);
+  const [roadmap, checklist, coding, overview, skillBadges, events, { jobs, applications }] =
     await Promise.all([
-      getRoadmapOverview(supabase, viewer.userId),
+      roadmapRequest,
+      buildStudentChecklist(supabase, viewer.userId, today, roadmapRequest),
       getCodingProfiles(supabase, viewer.userId),
-      getStudentOverview(supabase, viewer.userId),
+      getLearningProfile(supabase, viewer.userId),
       listSkillBadges(supabase, viewer.userId),
-      listEventsForStudent(supabase, viewer.userId),
-      listJobsForStudent(supabase, viewer.userId),
-      listMyApplications(supabase, viewer.userId),
+      listCalendarEvents(supabase, viewer.userId),
+      getStudentSchedule(supabase, viewer.userId),
     ]);
 
   const upcoming: CalendarItem[] = buildCalendarItems(
     {
       events,
-      jobs: jobs.map((j) => ({
-        id: j.id,
-        title: j.title,
-        companyName: j.companyName,
-        apply_deadline: j.apply_deadline,
-        eligible: j.eligibility.eligible,
-        applied: j.applicationStatus !== null,
-        open: j.acceptingApplications,
-      })),
+      jobs,
       applications,
     },
     tz,
@@ -85,7 +79,6 @@ export default async function MyLearningPage() {
     .slice(0, 5);
 
   const view = roadmap.followingSlug ? roadmap.view : null;
-  const checklist = await buildStudentChecklist(supabase, viewer.userId, today, view);
   const lessons = view?.milestones.flatMap((m) => m.lessons) ?? [];
   const recent = lessons.filter((l) => l.progress).slice(-3).reverse();
   const skills = [...new Set([...overview.details.skills, ...overview.details.domains])];
@@ -106,7 +99,9 @@ export default async function MyLearningPage() {
         }
       />
 
+      <StudyDayRefresh today={today} tz={tz} />
       <TodaysChecklist
+        key={today}
         items={checklist.items}
         pace={checklist.pace}
         planTitle={checklist.planTitle}

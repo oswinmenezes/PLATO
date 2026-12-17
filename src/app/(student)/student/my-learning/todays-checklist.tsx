@@ -2,7 +2,6 @@
 
 import { ArrowRightIcon, ArrowUpRightIcon, CircleCheckIcon, ListChecksIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -42,7 +41,6 @@ export function TodaysChecklist({
   planTitle?: string;
   planDay?: string;
 }) {
-  const router = useRouter();
   const [optimisticDone, setOptimisticDone] = useState<Record<string, boolean>>({});
   const [optimisticPace, setOptimisticPace] = useState<ChecklistPace | null>(null);
   const [gained, setGained] = useState<Record<string, number>>({});
@@ -87,7 +85,6 @@ export function TodaysChecklist({
         setGained((current) => ({ ...current, [item.key]: result.result.xpAwarded }));
         showXpGain(result.result.xpAwarded, result.result.xpTotal);
       }
-      router.refresh();
     });
   }
 
@@ -102,7 +99,6 @@ export function TodaysChecklist({
         toast.error("Could not save your time. Please try again.");
         return;
       }
-      router.refresh();
     });
   }
 

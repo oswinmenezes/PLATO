@@ -9,11 +9,12 @@ import { DeliveryTracker, TranscriptBuilder } from "@/modules/interviews/live-tr
 import {
   finishVoiceInterviewAction,
   getLiveConnectionAction,
+  resetVoiceInterviewLimitAction,
   saveTranscriptAction,
   type LiveConnection,
 } from "../actions";
 
-export type LivePhase = "idle" | "connecting" | "live" | "reconnecting" | "analysing" | "error";
+export type LivePhase = "idle" | "limited" | "resetting" | "connecting" | "live" | "reconnecting" | "analysing" | "error";
 type EndedReason = "time_up" | "user_exit" | "connection_lost";
 
 const MAX_RECONNECTS = 3;
@@ -69,8 +70,8 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
   const tracker = useRef(new DeliveryTracker());
   const session = useRef<Session | null>(null);
   const stream = useRef<MediaStream | null>(null);
-  const captureCtx = useRef<AudioContext | null>(null);
-  const playCtx = useRef<AudioContext | null>(null);
+  const microphone = useRef<AudioWorkletNode | null>(null);
+  const audioCtx = useRef<AudioContext | null>(null);
   const playing = useRef(new Set<AudioBufferSourceNode>());
   const nextPlayTime = useRef(0);
   const interviewerTurnActive = useRef(false);
@@ -116,7 +117,7 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
   };
 
   const playChunk = (base64: string) => {
-    const ctx = playCtx.current;
+    const ctx = audioCtx.current;
     if (!ctx) return;
     const samples = pcm16ToFloat(base64);
     if (samples.length === 0) return;
@@ -165,10 +166,13 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
     stopPlayback();
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
-    void captureCtx.current?.close().catch(() => {});
-    void playCtx.current?.close().catch(() => {});
-    captureCtx.current = null;
-    playCtx.current = null;
+    if (microphone.current) {
+      microphone.current.port.close();
+      microphone.current.disconnect();
+      microphone.current = null;
+    }
+    void audioCtx.current?.close().catch(() => {});
+    audioCtx.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -236,7 +240,7 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
 
   const connect = async (connection: LiveConnection, resumed: boolean) => {
     deadline.current = Date.now() + connection.remainingMs;
-    const ai = new GoogleGenAI({ apiKey: connection.token, httpOptions: { apiVersion: "v1beta" } });
+    const ai = new GoogleGenAI({ apiKey: connection.token, httpOptions: { apiVersion: "v1alpha" } });
     try {
       const live = await ai.live.connect({
         model: connection.model,
@@ -280,6 +284,17 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
   const finish = async (reason: EndedReason) => {
     if (finishing.current) return;
     finishing.current = true;
+    if (reason === "user_exit" && session.current && !mutedRef.current) {
+      // Let recognition return the last words before taking the final snapshot.
+      setPhaseBoth("analysing");
+      stream.current?.getTracks().forEach((track) => track.stop());
+      try {
+        session.current.sendRealtimeInput({ audioStreamEnd: true });
+        await new Promise((resolve) => window.setTimeout(resolve, 1500));
+      } catch {
+        // Keep the transcript received before the socket closed.
+      }
+    }
     teardown();
     tracker.current.finish();
     const finalTranscript = builder.current.snapshot();
@@ -308,6 +323,20 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
     setError(null);
     setPhaseBoth("connecting");
 
+    // Unlock audio while the Start click still has browser user activation.
+    // A single hardware-rate context handles both capture and 24 kHz playback.
+    let capture: AudioContext;
+    try {
+      capture = new AudioContext();
+      audioCtx.current = capture;
+      await capture.resume();
+    } catch {
+      teardown();
+      setError("Audio is blocked. Allow audio for this site and try again.");
+      setPhaseBoth("error");
+      return;
+    }
+
     let media: MediaStream;
     try {
       media = await navigator.mediaDevices.getUserMedia({
@@ -331,12 +360,11 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
 
     try {
       stream.current = media;
-      const capture = new AudioContext();
-      captureCtx.current = capture;
-      playCtx.current = new AudioContext({ sampleRate: 24000 });
+      if (capture.state !== "running") await capture.resume();
       await capture.audioWorklet.addModule("/audio/pcm-capture-worklet.js");
       const source = capture.createMediaStreamSource(media);
       const worklet = new AudioWorkletNode(capture, "pcm-capture");
+      microphone.current = worklet;
       const sink = capture.createGain();
       sink.gain.value = 0;
       source.connect(worklet);
@@ -347,7 +375,11 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
         setMicLevel(mutedRef.current ? 0 : Math.min(1, rms * 6));
         if (mutedRef.current || !session.current || phaseRef.current !== "live") return;
         tracker.current.onChunk(rms, elapsed(), speakingRef.current);
-        session.current.sendRealtimeInput({ audio: { data: toBase64(pcm), mimeType: "audio/pcm;rate=16000" } });
+        try {
+          session.current.sendRealtimeInput({ audio: { data: toBase64(pcm), mimeType: "audio/pcm;rate=16000" } });
+        } catch {
+          void reconnect();
+        }
       };
     } catch (err) {
       teardown();
@@ -361,7 +393,7 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
     if (!result.ok) {
       teardown();
       setError(result.message);
-      setPhaseBoth("error");
+      setPhaseBoth(result.limitReached ? "limited" : "error");
       return;
     }
     startedClock.current = performance.now() - Math.max(0, (initialTranscript.at(-1)?.atMs ?? 0));
@@ -395,9 +427,24 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
   const toggleMute = () => {
     mutedRef.current = !mutedRef.current;
     setMuted(mutedRef.current);
+    if (mutedRef.current) {
+      try {
+        session.current?.sendRealtimeInput({ audioStreamEnd: true });
+      } catch {
+        void reconnect();
+      }
+    }
   };
 
   const end = () => void finishRef.current("user_exit");
+
+  async function resetLimit() {
+    if (phaseRef.current !== "limited") return;
+    setPhaseBoth("resetting");
+    const success = await resetVoiceInterviewLimitAction().catch(() => false);
+    setError(success ? null : "Couldn’t reset your interview limit. Please try again.");
+    setPhaseBoth(success ? "idle" : "limited");
+  }
 
   /** Retry the analysis after an error, without talking again. */
   const retryAnalysis = async () => {
@@ -451,6 +498,7 @@ export function useLiveInterview(sessionId: string, initialTranscript: Transcrip
     start,
     end,
     toggleMute,
+    resetLimit,
     retryAnalysis,
   };
 }

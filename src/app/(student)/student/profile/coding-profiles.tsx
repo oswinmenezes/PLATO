@@ -80,20 +80,17 @@ export function CodingProfiles({
   profiles,
   tz,
   belowLeetcode,
-  preview = false,
 }: {
   profiles: CodingProfile[];
   tz: string;
   /** Extra card rendered under LeetCode so the two columns stay balanced. */
   belowLeetcode?: ReactNode;
-  preview?: boolean;
 }) {
   return (
     <div className="@container min-w-0">
       <div className="grid min-w-0 gap-5 @min-[960px]:grid-cols-2">
         <div className="flex h-full min-w-0 flex-col gap-4">
           <PlatformPanel
-            preview={preview}
             platform="leetcode"
             profile={profiles.find((x) => x.platform === "leetcode") ?? null}
             tz={tz}
@@ -101,7 +98,6 @@ export function CodingProfiles({
           {belowLeetcode && <div className="flex min-h-0 flex-1 flex-col gap-4">{belowLeetcode}</div>}
         </div>
         <PlatformPanel
-          preview={preview}
           platform="github"
           profile={profiles.find((x) => x.platform === "github") ?? null}
           tz={tz}
@@ -115,9 +111,7 @@ function PlatformPanel({
   platform,
   profile,
   tz,
-  preview,
 }: {
-  preview: boolean;
   platform: Platform;
   profile: CodingProfile | null;
   tz: string;
@@ -140,32 +134,26 @@ function PlatformPanel({
             <UnverifiedBadge label="Not verified yet" />
           ) : null}
         </h3>
-        {preview && profile ? (
-          <span className="text-sm text-muted-foreground">@{profile.handle}</span>
-        ) : (
-          profile && (
-            <a
-              href={site.profileUrl(profile.handle)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-w-0 items-center gap-1 break-all text-sm text-muted-foreground underline-offset-4 hover:underline"
-            >
-              {profile.handle}
-              <ExternalLinkIcon className="size-3.5" />
-            </a>
-          )
+        {profile && (
+          <a
+            href={site.profileUrl(profile.handle)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-w-0 items-center gap-1 break-all text-sm text-muted-foreground underline-offset-4 hover:underline"
+          >
+            {profile.handle}
+            <ExternalLinkIcon className="size-3.5" />
+          </a>
         )}
       </div>
-      {preview && !profile?.verifiedAt ? (
-        <p>No sample data available.</p>
-      ) : !profile || editing ? (
+      {!profile || editing ? (
         <HandleForm
           platform={platform}
           initial={profile?.handle ?? ""}
           onSaved={() => setEditing(false)}
         />
       ) : profile.verifiedAt ? (
-        <Verified profile={profile} tz={tz} preview={preview} />
+        <Verified profile={profile} tz={tz} />
       ) : (
         <VerifySteps profile={profile} onChange={() => setEditing(true)} />
       )}
@@ -297,7 +285,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Verified({ profile, tz, preview }: { preview: boolean; profile: CodingProfile; tz: string }) {
+function Verified({ profile, tz }: { profile: CodingProfile; tz: string }) {
   const { pending, run } = useAction();
   const s = profile.stats;
   const updated = profile.fetchedAt
@@ -314,29 +302,27 @@ function Verified({ profile, tz, preview }: { preview: boolean; profile: CodingP
       ) : (
         <p className="text-sm text-muted-foreground">No stats yet. Refresh to load them.</p>
       )}
-      {!preview && (
-        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pending}
-            onClick={() => run(() => refreshHandleAction(profile.platform))}
-          >
-            {pending ? <Spinner /> : <RefreshCwIcon />}
-            Refresh
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={pending}
-            onClick={() => run(() => removeHandleAction(profile.platform))}
-          >
-            <Trash2Icon />
-            Remove
-          </Button>
-          {updated && <span className="text-xs text-muted-foreground">Updated {updated}</span>}
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() => run(() => refreshHandleAction(profile.platform))}
+        >
+          {pending ? <Spinner /> : <RefreshCwIcon />}
+          Refresh
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => run(() => removeHandleAction(profile.platform))}
+        >
+          <Trash2Icon />
+          Remove
+        </Button>
+        {updated && <span className="text-xs text-muted-foreground">Updated {updated}</span>}
+      </div>
     </div>
   );
 }

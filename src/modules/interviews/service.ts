@@ -169,12 +169,16 @@ export async function getInterviewSession(
 export async function startVoiceInterview(
   supabase: Client,
   sessionId: string,
-): Promise<{ ok: true; startedAt: string } | { ok: false; message: string }> {
+): Promise<{ ok: true; startedAt: string } | { ok: false; message: string; limitReached?: true }> {
   const { data, error } = await supabase.rpc("start_voice_interview", { p_session_id: sessionId });
   if (error || !data) {
     const text = error?.message ?? "";
     if (text.includes("daily voice interview limit")) {
-      return { ok: false, message: "You have started 5 voice interviews in the last 24 hours. Try again later." };
+      return {
+        ok: false,
+        limitReached: true,
+        message: "You’ve started 5 interviews in the past 24 hours. Reset the limit for 5 more attempts. Your interview history won’t change.",
+      };
     }
     if (text.includes("expired")) return { ok: false, message: "This interview's time has run out." };
     if (text.includes("finished")) return { ok: false, message: "This interview has already finished." };

@@ -1,3 +1,5 @@
+import { AUTH_ROUTES } from "@/lib/auth/routes";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
@@ -5,7 +7,7 @@ import type { Database } from "./database.types";
 
 /**
  * Refreshes the Supabase session cookie on every matched request.
- * Authorization is NOT decided here; layouts/pages use the auth guards and
+ * Layouts and pages still check roles and onboarding, and
  * the database enforces RLS.
  */
 export async function updateSession(request: NextRequest) {
@@ -37,7 +39,22 @@ export async function updateSession(request: NextRequest) {
 
   // Do not run code between createServerClient and getClaims():
   // getClaims() validates the JWT and triggers the refresh if needed.
-  await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+
+  // Redirect signed-out reads before Next starts streaming a protected layout.
+  // Server actions still run their own guards. An auth outage is not a logout.
+  const { pathname } = request.nextUrl;
+  if (
+    (request.method === "GET" || request.method === "HEAD") &&
+    (pathname === "/student" || pathname.startsWith("/student/")) &&
+    !data?.claims?.sub &&
+    !isAuthRetryableFetchError(error)
+  ) {
+    const login = NextResponse.redirect(new URL(AUTH_ROUTES.login, request.url));
+    response.cookies.getAll().forEach((cookie) => login.cookies.set(cookie));
+    login.headers.set("Cache-Control", "private, no-store");
+    return login;
+  }
 
   return response;
 }

@@ -6,16 +6,16 @@ import { assertAccess } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { generateStudyPlan, planRequestSchema } from "@/modules/ai";
 import type { PlanContext, PlanRequest, StudyPlan } from "@/modules/ai/study-plan-schema";
-import { listEventsForStudent } from "@/modules/events/service";
+import { listCalendarEvents } from "@/modules/events/service";
 import {
+  clearStudyPlanDay,
   getStudyPlan,
   hasOverlappingPlan,
   createStudyPlan,
   updateStudyPlan,
   type SavedPlan,
 } from "@/modules/planner/plans";
-import { planCoversDay } from "@/modules/planner/plan-timeline";
-import { listJobsForStudent, listMyApplications } from "@/modules/recruitment/service";
+import { getStudentSchedule } from "@/modules/recruitment/student-schedule";
 import { getRoadmapOverview } from "@/modules/roadmap/service";
 import { buildCalendarItems } from "./items";
 
@@ -32,7 +32,7 @@ const clearDaySchema = z.object({ planId: z.guid(), day: z.string().regex(DAY_RE
 const replanSchema = z.object({
   planId: z.guid(),
   title: z.string().trim().min(1).max(120),
-  summary: z.string().trim().max(400),
+  changes: z.string().trim().max(1000),
   request: planRequestSchema,
 });
 
@@ -45,13 +45,12 @@ async function buildPlanContext(
   request: PlanRequest,
   previousPlan: StudyPlan | null,
 ): Promise<PlanContext> {
-  const [roadmap, events, jobs, applications] = await Promise.all([
+  const [roadmap, events, { jobs, applications }] = await Promise.all([
     request.roadmapSlug
       ? getRoadmapOverview(supabase, viewer.userId, request.roadmapSlug)
       : Promise.resolve(null),
-    listEventsForStudent(supabase, viewer.userId),
-    listJobsForStudent(supabase, viewer.userId),
-    listMyApplications(supabase, viewer.userId),
+    listCalendarEvents(supabase, viewer.userId),
+    getStudentSchedule(supabase, viewer.userId),
   ]);
   const view = roadmap?.view ?? null;
   if (request.roadmapSlug && (!view || view.slug !== request.roadmapSlug)) {
@@ -61,15 +60,7 @@ async function buildPlanContext(
   const calendar = buildCalendarItems(
     {
       events,
-      jobs: jobs.map((j) => ({
-        id: j.id,
-        title: j.title,
-        companyName: j.companyName,
-        apply_deadline: j.apply_deadline,
-        eligible: j.eligibility.eligible,
-        applied: j.applicationStatus !== null,
-        open: j.acceptingApplications,
-      })),
+      jobs,
       applications,
     },
     viewer.timezone,
@@ -100,13 +91,6 @@ async function buildPlanContext(
       .slice(0, 20)
       .map((i) => ({ day: i.day, title: i.title, detail: i.detail, kind: i.kind })),
     previousPlan,
-  };
-}
-
-function totals(days: StudyPlan["days"]) {
-  return {
-    taskCount: days.reduce((sum, day) => sum + day.tasks.length, 0),
-    totalMinutes: days.reduce((sum, day) => sum + day.minutes, 0),
   };
 }
 
@@ -157,44 +141,17 @@ export async function generatePlanAction(input: PlanRequest): Promise<PlanAction
   return saved;
 }
 
-/** Clears a calendar day and asks the LLM to rebalance its work into the rest of the plan. */
+/** Move unfinished tasks without regenerating or rekeying the plan. */
 export async function clearPlanDayAction(input: {
   planId: string;
   day: string;
 }): Promise<PlanActionResult> {
-  const viewer = await assertAccess({ accountTypes: ["student"] });
+  await assertAccess({ accountTypes: ["student"] });
   const parsed = clearDaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, code: "invalid_plan", message: "Unknown day." };
-
-  const supabase = await createClient();
-  const saved = await getStudyPlan(supabase, viewer.userId, parsed.data.planId);
-  if (!saved) return { ok: false, code: "not_found", message: "That plan no longer exists." };
-  if (!planCoversDay(saved.request, parsed.data.day)) {
-    return { ok: false, code: "invalid_plan", message: "That day is outside this plan." };
+  if (!parsed.success) {
+    return { ok: false, code: "invalid_plan", message: "Choose a day in your study plan." };
   }
-
-  const dayHasWork = saved.plan.days.some((day) => day.day === parsed.data.day && day.tasks.length > 0);
-  if (!dayHasWork) {
-    revalidatePlanPaths();
-    return { ok: true, saved };
-  }
-
-  const days = saved.plan.days.filter((day) => day.day !== parsed.data.day);
-  const previousPlan: StudyPlan = { ...saved.plan, days, ...totals(days) };
-  const request: PlanRequest = {
-    ...saved.request,
-    unavailableDates: [...new Set([...saved.request.unavailableDates, parsed.data.day])].sort(),
-  };
-  let context: PlanContext;
-  try {
-    context = await buildPlanContext(supabase, viewer, request, previousPlan);
-  } catch (error) {
-    return { ok: false, code: "invalid_plan", message: (error as Error).message };
-  }
-  const result = await generateStudyPlan(request, context);
-  if (!result.ok) return { ok: false, code: result.code, message: result.message };
-
-  const updated = await updateStudyPlan(supabase, viewer.userId, saved.id, request, result.plan);
+  const updated = await clearStudyPlanDay(await createClient(), parsed.data.planId, parsed.data.day);
   if (updated.ok) revalidatePlanPaths();
   return updated;
 }
@@ -223,8 +180,9 @@ export async function replanPlanAction(
 
   const instructions = [
     `Preferred title: ${parsed.data.title}`,
-    `Goal and summary: ${parsed.data.summary || "Use the updated request below."}`,
-    `Latest change request: ${parsed.data.request.suggestions || "Rebuild the whole plan with the updated settings."}`,
+    `Current goal for context: ${saved.plan.summary}`,
+    `Latest change request: ${parsed.data.changes || "Keep the current goal and use the updated settings."}`,
+    "Apply the latest changes over any conflicting earlier preferences. Update the summary to match.",
   ].join("\n");
   const result = await generateStudyPlan(parsed.data.request, context, instructions);
   if (!result.ok) return { ok: false, code: result.code, message: result.message };
@@ -232,7 +190,6 @@ export async function replanPlanAction(
   const plan = rekeyPlanTasks({
     ...result.plan,
     title: parsed.data.title,
-    summary: parsed.data.summary,
   });
   const updated = await updateStudyPlan(
     supabase,

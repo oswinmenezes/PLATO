@@ -39,7 +39,7 @@ export type PlanOption = { slug: string; title: string; lessons: number; hours: 
 
 type EditDraft = PlanRequest & {
   title: string;
-  summary: string;
+  changes: string;
   awayDate: string;
 };
 
@@ -171,7 +171,7 @@ export function PlanBuilder({
     setDraft({
       ...active.request,
       title: active.plan.title,
-      summary: active.plan.summary,
+      changes: "",
       awayDate: "",
     });
     setEditing(true);
@@ -209,7 +209,7 @@ export function PlanBuilder({
       setEditError("The finish date must be after the start date.");
       return;
     }
-    if (draft.suggestions.length > 1000) {
+    if (draft.changes.length > 1000) {
       setEditError("Keep the change request under 1000 characters.");
       return;
     }
@@ -225,7 +225,7 @@ export function PlanBuilder({
       const result = await replanPlanAction({
         planId: active.id,
         title: draft.title,
-        summary: draft.summary,
+        changes: draft.changes,
         request,
       });
       if (!result.ok) {
@@ -234,7 +234,7 @@ export function PlanBuilder({
       }
       onPlanSaved(result.saved);
       setEditing(false);
-      toast.success("Plan replanned");
+      toast.success("Study plan updated");
     });
   }
 
@@ -275,32 +275,30 @@ export function PlanBuilder({
         </Card>
       ) : active && plan ? (
         <Card>
-          <CardHeader className="flex flex-col gap-4 border-b">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <CardTitle className="break-words text-xl">{plan.title}</CardTitle>
-                  <AiGeneratedBadge />
-                </div>
-                <CardDescription>{plan.summary}</CardDescription>
+          <CardHeader className="relative w-full min-w-0 grid-cols-1 gap-4 border-b">
+            <div className="min-w-0 space-y-1.5">
+              <div className={cn("flex min-h-10 flex-wrap items-center gap-2", editing ? "pr-12" : "pr-32")}>
+                <CardTitle className="min-w-0 wrap-anywhere text-xl">{plan.title}</CardTitle>
+                <AiGeneratedBadge />
               </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {!editing && (
-                  <Button type="button" size="sm" variant="outline" onClick={startEditing}>
-                    <PencilIcon />
-                    Edit
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Close planner"
-                  onClick={() => setOpen(false)}
-                >
-                  <XIcon />
+              <CardDescription className="wrap-anywhere">{plan.summary}</CardDescription>
+            </div>
+            <div className="absolute top-0 right-2 flex items-center gap-1">
+              {!editing && (
+                <Button type="button" size="sm" variant="outline" onClick={startEditing}>
+                  <PencilIcon />
+                  Edit
                 </Button>
-              </div>
+              )}
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="Close planner"
+                onClick={() => setOpen(false)}
+              >
+                <XIcon />
+              </Button>
             </div>
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               {[
@@ -326,8 +324,7 @@ export function PlanBuilder({
                 <div className="flex gap-2 rounded-lg border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
                   <SparklesIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <p>
-                    Saving asks Plato to rebuild every day and task around these choices. The plan keeps its
-                    saved place on your calendar.
+                    Plato will rebuild the daily tasks and update the summary. You can keep the current title and settings.
                   </p>
                 </div>
                 {!configured && (
@@ -342,11 +339,13 @@ export function PlanBuilder({
                   onChange={(event) => patchDraft({ title: event.target.value })}
                 />
                 <TextAreaField
-                  name="edit-summary"
-                  label="Goal and summary"
-                  value={draft.summary}
-                  onChange={(event) => patchDraft({ summary: event.target.value })}
-                  description="Plato uses this as the goal for the rebuilt plan."
+                  name="edit-changes"
+                  label="What should change? (optional)"
+                  placeholder="Focus on SQL joins this week and replace two coding drills with mock interviews."
+                  value={draft.changes}
+                  maxLength={1000}
+                  onChange={(event) => patchDraft({ changes: event.target.value })}
+                  description="Describe your new goal or what to add, remove or prioritise. Leave this blank for settings-only changes."
                 />
                 <Field>
                   <FieldLabel htmlFor="edit-roadmap">Roadmap</FieldLabel>
@@ -464,14 +463,6 @@ export function PlanBuilder({
                   )}
                   <FieldDescription>Plato moves that day&apos;s work to the days you have.</FieldDescription>
                 </div>
-                <TextAreaField
-                  name="edit-suggestions"
-                  label="What should change?"
-                  placeholder="e.g. stop DSA drills and focus on system design this month"
-                  value={draft.suggestions}
-                  onChange={(event) => patchDraft({ suggestions: event.target.value })}
-                  description="This is a fresh instruction. Plato ignores the old day-by-day schedule and rebuilds it."
-                />
                 <div className="flex flex-wrap items-center gap-3">
                   <Button type="button" onClick={saveEdit} disabled={editPending || !configured}>
                     <SparklesIcon />

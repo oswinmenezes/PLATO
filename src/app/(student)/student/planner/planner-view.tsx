@@ -5,10 +5,11 @@ import {
   CalendarCheckIcon,
   CalendarDaysIcon,
   ClipboardPenIcon,
-  Trash2Icon,
+  CalendarOffIcon,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { createContext, use, useMemo, useState, useTransition } from "react";
 import type { DayButton } from "react-day-picker";
 import { cn } from "cn";
@@ -122,6 +123,7 @@ export function PlannerView({
         return;
       }
       onPlanSaved(result.saved);
+      toast.success("Unfinished tasks moved to later study days.");
     });
   }
 
@@ -178,11 +180,11 @@ export function PlannerView({
               {new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long" }).format(selected)}
               {selectedKey === today && <span className="text-muted-foreground"> · Today</span>}
             </CardTitle>
-            {dayTasks.length > 0 && (
+            {dayTasks.length > 0 && selectedKey >= today && !selectedPlan?.request.unavailableDates.includes(selectedKey) && (
               <CardAction>
                 <Button type="button" size="sm" variant="outline" onClick={clearDay} disabled={clearing}>
-                  <Trash2Icon />
-                  {clearing ? "Readjusting…" : "Clear day"}
+                  <CalendarOffIcon />
+                  {clearing ? "Rescheduling…" : "Clear day"}
                 </Button>
               </CardAction>
             )}
@@ -196,9 +198,11 @@ export function PlannerView({
                     <PlanTaskRow key={task.id} task={task} />
                   ))}
                 </ul>
-                <p className="text-xs text-muted-foreground">
-                  Clearing this day asks Plato to move its work into the days you still have.
-                </p>
+                {selectedKey >= today && !selectedPlan?.request.unavailableDates.includes(selectedKey) && (
+                  <p className="text-xs text-muted-foreground">
+                    Clear day moves unfinished tasks to later study days and may extend your plan.
+                  </p>
+                )}
               </div>
             )}
             {dayItems.length === 0 && dayTasks.length === 0 ? (

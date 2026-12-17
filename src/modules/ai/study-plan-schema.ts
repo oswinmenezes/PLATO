@@ -13,13 +13,13 @@ function isValidDay(value: string): boolean {
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
 }
 
-export const planRequestSchema = z
+export const savedPlanRequestSchema = z
   .object({
     roadmapSlug: z.string().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).nullable(),
     dailyMinutes: z.number().int().min(10).max(480),
     startDate: z.string(),
     finishBy: z.string(),
-    unavailableDates: z.array(z.string()).max(31),
+    unavailableDates: z.array(z.string()),
     suggestions: z.string().max(1000),
   })
   .superRefine((value, ctx) => {
@@ -32,11 +32,11 @@ export const planRequestSchema = z
     if (isValidDay(value.startDate) && isValidDay(value.finishBy)) {
       const days =
         (Date.parse(`${value.finishBy}T00:00:00Z`) - Date.parse(`${value.startDate}T00:00:00Z`)) / 86_400_000;
-      if (days < 1 || days > 90) {
+      if (days < 1) {
         ctx.addIssue({
           code: "custom",
           path: ["finishBy"],
-          message: "Finish by a date between one day and three months after the start.",
+          message: "Choose a finish date after the start date.",
         });
       }
     }
@@ -46,6 +46,12 @@ export const planRequestSchema = z
       }
     });
   });
+
+// Rollover can extend an existing plan beyond the generation limit.
+export const planRequestSchema = savedPlanRequestSchema.refine(
+  ({ startDate, finishBy }) => Date.parse(finishBy) - Date.parse(startDate) <= 90 * 86_400_000,
+  { path: ["finishBy"], message: "Finish within three months of the start date." },
+);
 
 export type PlanRequest = z.output<typeof planRequestSchema>;
 

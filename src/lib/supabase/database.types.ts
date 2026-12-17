@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      academic_practice_runs: {
+        Row: {
+          id: string
+          student_id: string
+          subject: string
+          difficulty: string
+          questions: Json
+          answers: Json | null
+          correct_count: number | null
+          created_at: string
+          completed_at: string | null
+        }
+        Insert: { student_id: string; subject: string; difficulty: string; questions: Json }
+        Update: { answers: Json; correct_count: number; completed_at: string }
+        Relationships: []
+      }
       application_status_history: {
         Row: {
           application_id: string
@@ -1865,6 +1881,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      clear_study_plan_day: { Args: { p_plan_id: string; p_day: string }; Returns: Json }
+      refresh_study_plans: { Args: never; Returns: undefined }
+      reset_voice_interview_limit: { Args: never; Returns: undefined }
       discover_students: { Args: { p_query?: string; p_user?: string; p_offset?: number }; Returns: Json }
       company_talent: { Args: { p_company: string }; Returns: Json }
       save_industry_targets: { Args: { p_company: string; p_targets: Json }; Returns: undefined }

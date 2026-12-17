@@ -55,6 +55,13 @@ export async function createVoiceInterviewAction(
   return { ok: true, sessionId };
 }
 
+export async function resetVoiceInterviewLimitAction(): Promise<boolean> {
+  await asStudent();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reset_voice_interview_limit");
+  return !error;
+}
+
 export type LiveConnection = {
   token: string;
   model: string;
@@ -71,7 +78,7 @@ export type LiveConnection = {
 export async function getLiveConnectionAction(input: {
   sessionId: string;
   resumeHandle?: string | null;
-}): Promise<{ ok: true; connection: LiveConnection } | { ok: false; message: string }> {
+}): Promise<{ ok: true; connection: LiveConnection } | { ok: false; message: string; limitReached?: true }> {
   const viewer = await asStudent();
   const parsed = z
     .object({ sessionId: z.guid(), resumeHandle: z.string().min(1).max(2000).nullish() })

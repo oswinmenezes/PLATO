@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/time";
 import { listPracticeTopics } from "@/modules/quizzes";
 import { getSmartPracticeRun } from "@/modules/smart-practice";
+import { getAcademicQuiz } from "@/modules/smart-practice/academic";
 import { SmartPracticeRunView } from "./smart-practice-run-view";
 
 export const metadata: Metadata = { title: "Smart practice set · PLATO" };
@@ -28,7 +29,17 @@ export default async function SmartPracticeRunPage({
     getSmartPracticeRun(supabase, viewer.userId, runId),
     listPracticeTopics(supabase),
   ]);
-  if (!detail) notFound();
+  if (!detail) {
+    const run = await getAcademicQuiz(viewer.userId, runId);
+    if (!run) notFound();
+    return (
+      <>
+        <PageHeader title={run.topicId} description="Custom quiz · AI-generated practice"
+          actions={<Button asChild variant="outline"><Link href="/student/practice"><ArrowLeftIcon /> All practice</Link></Button>} />
+        <SmartPracticeRunView run={run} topicName={run.topicId} academic />
+      </>
+    );
+  }
 
   const topicNames = new Map(topics.map((topic) => [topic.id, topic.name]));
   const topicName = topicNames.get(detail.topicId) ?? detail.topicId;

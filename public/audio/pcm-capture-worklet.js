@@ -4,7 +4,9 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     this._buffer = [];
     this._inputRate = sampleRate;
     this._targetRate = 16000;
-    this._ratio = this._inputRate / this._targetRate;
+    this._phase = 0;
+    this._sum = 0;
+    this._count = 0;
     // send roughly every 100ms
     this._chunkSamples = Math.floor(this._targetRate * 0.1);
   }
@@ -15,16 +17,19 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     const channel = input[0];
     if (channel.length === 0) return true;
 
-    // Downsample to 16kHz and convert to Int16 PCM.
-    for (let i = 0; i < channel.length; i += this._ratio) {
-      const idx = Math.floor(i);
-      if (idx >= channel.length) break;
-      let sample = channel[idx];
-      // clamp
-      sample = Math.max(-1, Math.min(1, sample));
-      this._buffer.push(sample);
-      if (this._buffer.length >= this._chunkSamples) {
-        this._flush();
+    // Carry fractional sample positions across render blocks. Restarting
+    // at each 128-frame boundary changes the effective rate sent to Gemini.
+    for (const sample of channel) {
+      this._sum += sample;
+      this._count++;
+      this._phase += this._targetRate;
+      while (this._phase >= this._inputRate) {
+        this._phase -= this._inputRate;
+        const value = this._count ? this._sum / this._count : sample;
+        this._buffer.push(Math.max(-1, Math.min(1, value)));
+        this._sum = 0;
+        this._count = 0;
+        if (this._buffer.length === this._chunkSamples) this._flush();
       }
     }
     return true;

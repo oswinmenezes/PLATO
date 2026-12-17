@@ -75,7 +75,6 @@ export function QuizRunView({
       if (result.result.xpAwarded > 0) {
         showXpGain(result.result.xpAwarded, result.result.xpTotal);
       }
-      router.refresh();
     });
   }
 

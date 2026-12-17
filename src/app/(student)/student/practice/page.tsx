@@ -1,4 +1,4 @@
-import { Building2Icon, HistoryIcon, SparklesIcon } from "lucide-react";
+import { Building2Icon, HistoryIcon, GraduationCapIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/time";
 import { listPracticeTopics } from "@/modules/quizzes";
 import { getWeakTopics, listPracticeTargets, listSmartPracticeSessions } from "@/modules/smart-practice";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AcademicSetup } from "./academic-setup";
 import { PracticeSetupForm } from "./practice-setup-form";
 
 export const metadata: Metadata = { title: "Smart practice · PLATO" };
@@ -18,41 +20,54 @@ export const metadata: Metadata = { title: "Smart practice · PLATO" };
 export default async function SmartPracticePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const [targets, topics, weakTopics, sessions] = await Promise.all([
+  const [targets, topics, weakTopics, companySessions, { data: academic }] = await Promise.all([
     listPracticeTargets(supabase, viewer.userId),
     listPracticeTopics(supabase),
     getWeakTopics(supabase, viewer.userId),
     listSmartPracticeSessions(supabase, viewer.userId),
+    supabase.from("academic_practice_runs")
+      .select("id, subject, difficulty, correct_count, created_at, completed_at")
+      .eq("student_id", viewer.userId),
   ]);
   const topicNames = new Map(topics.map((topic) => [topic.id, topic.name]));
 
+  const configured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const sessions = [
+    ...companySessions.map((session) => ({
+      ...session,
+      title: session.companyName,
+      description: [session.role || "Role not specified", session.assessment, topicNames.get(session.topicId) ?? session.topicId].join(" · "),
+      review: "Review & adapt",
+    })),
+    ...(academic ?? []).map((row) => ({
+      title: row.subject, description: "Custom quiz", review: "Review & retry",
+      runId: row.id, createdAt: row.created_at, difficulty: row.difficulty,
+      total: 5, correctCount: row.correct_count, score: (row.correct_count ?? 0) * 20,
+      weakTopicIds: [], status: row.completed_at ? "completed" : "in_progress",
+    })),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
   return (
     <>
-      <PageHeader
-        title="Smart practice"
-        description="Company-specific MCQ sets built from your saved targets and the topics you keep missing."
-      />
-
-      <Card className="border-primary/25 bg-primary/5">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <SparklesIcon className="size-4 text-primary" />
-            Practice, not a predicted test
-          </CardTitle>
-          <CardDescription>
-            Every set uses approved verified questions first. If a topic needs more, Gemini writes clearly labelled
-            questions whose options and answers are checked before they are stored. Scored assessments still run in
-            the Test App.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
-      <PracticeSetupForm
-        targets={targets}
-        topics={topics}
-        weakTopics={weakTopics}
-        configured={Boolean(process.env.GEMINI_API_KEY?.trim())}
-      />
+      <PageHeader title="Smart practice" description="Create a quiz from your topics, sample questions or a PDF, or prepare for a company assessment." />
+      <Tabs defaultValue="academic" className="gap-4">
+        <TabsList aria-label="Practice type" className="w-full gap-1 p-1 group-data-horizontal/tabs:h-auto sm:w-fit">
+          <TabsTrigger value="academic" className="h-11 gap-2 px-3 py-2 sm:px-5">
+            <GraduationCapIcon className="max-[360px]:hidden" />
+            Custom quiz
+          </TabsTrigger>
+          <TabsTrigger value="company" className="h-11 gap-2 px-3 py-2 sm:px-5">
+            <Building2Icon className="max-[360px]:hidden" />
+            Company
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="company">
+          <PracticeSetupForm targets={targets} topics={topics} weakTopics={weakTopics} configured={configured} />
+        </TabsContent>
+        <TabsContent value="academic" forceMount className="data-[state=inactive]:hidden">
+          <AcademicSetup configured={configured} />
+        </TabsContent>
+      </Tabs>
 
       <Card>
         <CardHeader>
@@ -60,7 +75,7 @@ export default async function SmartPracticePage() {
             <HistoryIcon className="size-4 text-muted-foreground" />
             Practice history
           </CardTitle>
-          <CardDescription>Review answers, then start an adaptive set focused on what you missed.</CardDescription>
+          <CardDescription>Continue a quiz or review your answers and explanations.</CardDescription>
         </CardHeader>
         <CardContent>
           {sessions.length === 0 ? (
@@ -70,7 +85,7 @@ export default async function SmartPracticePage() {
                   <Building2Icon />
                 </EmptyMedia>
                 <EmptyTitle>No practice sets yet</EmptyTitle>
-                <EmptyDescription>Choose a company, role and assessment above to start one.</EmptyDescription>
+                <EmptyDescription>Choose Custom quiz or Company above to get started.</EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button asChild variant="outline">
@@ -81,17 +96,16 @@ export default async function SmartPracticePage() {
           ) : (
             <ul className="flex flex-col divide-y rounded-lg border">
               {sessions.map((session) => (
-                <li key={session.id} className="flex flex-wrap items-center gap-3 p-3">
+                <li key={session.runId} className="flex flex-wrap items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/student/practice/${session.runId}`}
                       className="block truncate font-medium hover:underline"
                     >
-                      {session.companyName}
+                      {session.title}
                     </Link>
                     <p className="truncate text-xs text-muted-foreground">
-                      {[session.role || "Role not specified", session.assessment, topicNames.get(session.topicId) ?? session.topicId]
-                        .join(" · ")}
+                      {session.description}
                     </p>
                     <p className="text-xs text-muted-foreground tabular-nums">
                       {formatDateTime(session.createdAt, viewer.timezone)}
@@ -110,7 +124,7 @@ export default async function SmartPracticePage() {
                   )}
                   <Button asChild size="sm" variant="ghost">
                     <Link href={`/student/practice/${session.runId}`}>
-                      {session.status === "completed" ? "Review & adapt" : "Continue"}
+                      {session.status === "completed" ? session.review : "Continue"}
                     </Link>
                   </Button>
                 </li>

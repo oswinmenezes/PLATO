@@ -3,6 +3,7 @@ import type { AnalysisDimension, DeliveryMetrics, SuggestionDraft, VoiceAnalysis
 export type { SuggestionDraft };
 
 const DRILLS: Record<AnalysisDimension, Omit<SuggestionDraft, "reason">> = {
+  knowledge: { title: "Revisit a missed concept and explain it with an example", topicId: null, minutes: 20 },
   confidence: { title: "Record a two-minute self-introduction", topicId: null, minutes: 10 },
   vocabulary: { title: "Rewrite three answers with precise terms", topicId: null, minutes: 15 },
   relevance: { title: "Answer the question in your first sentence", topicId: null, minutes: 10 },

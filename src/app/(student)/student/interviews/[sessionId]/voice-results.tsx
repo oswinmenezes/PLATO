@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
-import { ANALYSIS_DIMENSIONS, DIMENSION_LABEL, type DeliveryMetrics } from "@/modules/ai/voice-interview-schema";
+import { ANALYSIS_DIMENSIONS, DIMENSION_LABEL, SCORE_WEIGHTS, type DeliveryMetrics } from "@/modules/ai/voice-interview-schema";
 import type { SessionDetail, SuggestionView } from "@/modules/interviews/service";
 import { setInterviewSuggestionAction } from "../actions";
 import { TranscriptLog } from "./voice-session";
@@ -147,8 +147,10 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
           </CardTitle>
           <CardDescription>
             {session.endedReason ? `${ENDED_LABEL[session.endedReason]}. ` : ""}
-            The overall score is the plain average of the five scores below. It is AI-generated practice feedback,
-            not a hiring decision.
+            {feedback && (feedback.scores.knowledge
+              ? "The overall score uses the weights shown below. "
+              : "This earlier interview used the average of five scores. ")}
+            AI feedback is for practice only.
           </CardDescription>
           {session.overallScore !== null && (
             <CardAction className="flex items-baseline gap-1 text-3xl font-semibold tabular-nums">
@@ -184,10 +186,14 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
             <ul className="flex flex-col gap-4">
               {ANALYSIS_DIMENSIONS.map((dimension) => {
                 const item = feedback.scores[dimension];
+                if (!item) return null;
                 return (
                   <li key={dimension} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-medium">{DIMENSION_LABEL[dimension]}</span>
+                      <span className="font-medium">
+                        {DIMENSION_LABEL[dimension]}
+                        {feedback.scores.knowledge && <span className="text-muted-foreground"> · {SCORE_WEIGHTS[dimension]}%</span>}
+                      </span>
                       <span className="tabular-nums">{item.score}/100</span>
                     </div>
                     <Progress value={item.score} aria-label={`${DIMENSION_LABEL[dimension]} score`} />

@@ -1,9 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/lib/supabase/database.types";
 import { masteryLevel, type MasteryLevel } from "./mastery";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient;
 
 export type Resource = { title: string; url: string };
 export type Progress = "self" | "check" | null;
@@ -76,6 +75,62 @@ async function structure(supabase: Client) {
   return { roadmaps: roadmaps ?? [], milestones: (milestones ?? []) as MilestoneRow[] };
 }
 
+type RoadmapRow = Omit<RoadmapListing, "lessons" | "hours">;
+
+/** Load only the active curriculum for the dashboard, learning and interview prep. */
+async function activeStructure(supabase: Client, userId: string) {
+  const { data, error } = await supabase.from("student_roadmaps")
+    .select(`roadmaps (
+      id, slug, domain, title, description,
+      roadmap_milestones (
+        id, position, title, description, roadmap_id,
+        roadmap_lessons (id, position, topic_id, title, summary, subtopics, resources, est_minutes, is_optional)
+      )
+    )`)
+    .eq("student_id", userId).eq("status", "active").eq("roadmaps.is_published", true)
+    .maybeSingle<{ roadmaps: (RoadmapRow & { roadmap_milestones: MilestoneRow[] }) | null }>();
+  if (error) throw new Error("Could not load your active roadmap.");
+  if (!data?.roadmaps) return { roadmaps: [], milestones: [], activeId: null };
+  const { roadmap_milestones, ...roadmap } = data.roadmaps;
+  return {
+    roadmaps: [roadmap],
+    milestones: roadmap_milestones.sort((a, b) => a.position - b.position),
+    activeId: roadmap.id,
+  };
+}
+
+async function catalog(supabase: Client, userId: string) {
+  const [content, { data }] = await Promise.all([
+    structure(supabase),
+    supabase.from("student_roadmaps").select("roadmap_id").eq("student_id", userId).eq("status", "active").maybeSingle(),
+  ]);
+  return { ...content, activeId: data?.roadmap_id ?? null };
+}
+
+/** Planner only needs names, durations and the default selection. */
+export async function getRoadmapChoices(supabase: Client, userId: string) {
+  const { data } = await supabase.from("roadmaps")
+    .select("slug, title, student_roadmaps(status), roadmap_milestones(roadmap_lessons(est_minutes))")
+    .eq("is_published", true).eq("student_roadmaps.student_id", userId).order("created_at")
+    .returns<{
+      slug: string;
+      title: string;
+      student_roadmaps: { status: string }[];
+      roadmap_milestones: { roadmap_lessons: { est_minutes: number }[] }[];
+    }[]>();
+  const available = (data ?? []).map(r => {
+    const lessons = r.roadmap_milestones.flatMap(m => m.roadmap_lessons);
+    const hours = Math.round(lessons.reduce((total, l) => total + l.est_minutes, 0) / 60);
+    return { slug: r.slug, title: r.title, lessons: lessons.length, hours };
+  });
+  const followingSlug = data?.find(r => r.student_roadmaps.some(s => s.status === "active"))?.slug;
+  return { available, followingSlug };
+}
+
+export function getActiveRoadmap(supabase: Client, userId: string) {
+  return loadOverview(supabase, userId, activeStructure(supabase, userId));
+}
+
 /**
  * Published roadmaps, which one the student follows, and one roadmap in full
  * (the requested slug, else the followed one) with the student's progress.
@@ -84,10 +139,18 @@ export async function getRoadmapOverview(
   supabase: Client,
   userId: string,
   slug?: string,
+) {
+  return loadOverview(supabase, userId, catalog(supabase, userId), slug);
+}
+
+async function loadOverview(
+  supabase: Client,
+  userId: string,
+  content: Promise<{ roadmaps: RoadmapRow[]; milestones: MilestoneRow[]; activeId: string | null }>,
+  slug?: string,
 ): Promise<{ available: RoadmapListing[]; followingSlug: string | null; view: RoadmapView | null }> {
-  const [{ roadmaps, milestones }, { data: mine }, { data: progress }, { data: mastery }, { data: topics }] = await Promise.all([
-    structure(supabase),
-    supabase.from("student_roadmaps").select("roadmap_id").eq("student_id", userId).eq("status", "active").maybeSingle(),
+  const [{ roadmaps, milestones, activeId }, { data: progress }, { data: mastery }, { data: topics }] = await Promise.all([
+    content,
     supabase.from("lesson_progress").select("lesson_id, source").eq("student_id", userId),
     supabase.from("topic_mastery").select("topic_id, score").eq("student_id", userId),
     supabase.from("topics").select("id, name"),
@@ -101,7 +164,7 @@ export async function getRoadmapOverview(
     const lessons = byRoadmap(r.id).flatMap((m) => m.roadmap_lessons);
     return { ...r, lessons: lessons.length, hours: Math.round(lessons.reduce((s, l) => s + l.est_minutes, 0) / 60) };
   });
-  const followingSlug = available.find((r) => r.id === mine?.roadmap_id)?.slug ?? null;
+  const followingSlug = available.find((r) => r.id === activeId)?.slug ?? null;
   const listing = available.find((r) => r.slug === (slug ?? followingSlug));
   if (!listing) return { available, followingSlug, view: null };
 
@@ -202,10 +265,19 @@ export async function getLesson(supabase: Client, userId: string, lessonId: stri
     .eq("id", lessonId)
     .maybeSingle();
   if (!l || !l.roadmap_milestones) return null;
-  const m: any = l.roadmap_milestones;
+  const m = l.roadmap_milestones as unknown as {
+    roadmap_id: string;
+    position: number;
+    title: string;
+    roadmaps: { title: string; slug: string } | null;
+  };
 
-  const [{ milestones }, { data: done }, { data: mastery }, { data: attempt }, { data: mine }] = await Promise.all([
-    structure(supabase),
+  const [{ data: milestones }, { data: done }, { data: mastery }, { data: attempt }, { data: mine }] = await Promise.all([
+    supabase.from("roadmap_milestones")
+      .select("position, roadmap_lessons(id, position)")
+      .eq("roadmap_id", m.roadmap_id)
+      .order("position")
+      .returns<{ roadmap_lessons: { id: string; position: number }[] }[]>(),
     supabase.from("lesson_progress").select("source").eq("student_id", userId).eq("lesson_id", lessonId).maybeSingle(),
     supabase.from("topic_mastery").select("score").eq("student_id", userId).eq("topic_id", l.topic_id).maybeSingle(),
     supabase
@@ -218,8 +290,7 @@ export async function getLesson(supabase: Client, userId: string, lessonId: stri
       .maybeSingle(),
     supabase.from("student_roadmaps").select("roadmap_id").eq("student_id", userId).eq("status", "active").maybeSingle(),
   ]);
-  const order = milestones
-    .filter((x) => x.roadmap_id === m.roadmap_id)
+  const order = (milestones ?? [])
     .flatMap((x) => [...x.roadmap_lessons].sort((a, b) => a.position - b.position).map((y) => y.id));
   const i = order.indexOf(lessonId);
   const resources = parseResources(l.resources);
@@ -252,7 +323,7 @@ export type CheckQuestion = { id: string; prompt: string; options: { i: number; 
 
 export async function getTopicCheck(supabase: Client, topicId: string): Promise<CheckQuestion[]> {
   const { data } = await supabase.rpc("topic_check", { p_topic: topicId });
-  return (data ?? []).map((q: any) => ({ id: q.id, prompt: q.prompt, options: (q.options ?? []) as CheckQuestion["options"] }));
+  return (data ?? []).map((q: CheckQuestion) => ({ id: q.id, prompt: q.prompt, options: (q.options ?? []) as CheckQuestion["options"] }));
 }
 
 export type CheckResult = {

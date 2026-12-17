@@ -10,6 +10,9 @@ const LEVEL_STYLE: Array<CSSProperties | undefined> = [
   { backgroundColor: "color-mix(in srgb, var(--heatmap) 72%, transparent)" },
   { backgroundColor: "var(--heatmap)" },
 ];
+const dayFormat = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+});
 const DAYS = ["", "Mon", "", "Wed", "", "Fri", ""];
 
 /** Year activity grid. `unit` is the singular noun, e.g. "submission". */
@@ -26,7 +29,7 @@ export function ActivityHeatmap({
 }) {
   const h = buildHeatmap(calendar, end);
   const total = summary?.total ?? h.total;
-  const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const fmt = (d: string) => dayFormat.format(Date.parse(d));
   const plural = (n: number) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
   return (

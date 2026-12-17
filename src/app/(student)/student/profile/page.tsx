@@ -55,12 +55,7 @@ export default async function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <CardTitle>Coding activity</CardTitle>
-            <Button variant="outline" size="sm" asChild>
-              <Link href="/profile-preview?view=connected">Preview connected accounts</Link>
-            </Button>
-          </div>
+          <CardTitle>Coding activity</CardTitle>
           <CardDescription>
             Verify each account with a code in your bio to sync coding activity, stats and projects.
           </CardDescription>

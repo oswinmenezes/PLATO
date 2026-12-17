@@ -1,5 +1,11 @@
 import "server-only";
-import { GoogleGenAI, Modality, StartSensitivity, EndSensitivity, type LiveConnectConfig } from "@google/genai";
+import {
+  GoogleGenAI,
+  Modality,
+  StartSensitivity,
+  EndSensitivity,
+  type LiveConnectConfig,
+} from "@google/genai";
 import { callLlm, geminiConfig, parseJson, type AiResult, type LlmMessage } from "./gemini";
 import {
   buildInterviewerInstruction,
@@ -12,7 +18,8 @@ import {
 
 export type { AiResult };
 
-const liveModel = () => process.env.GEMINI_LIVE_MODEL?.trim() || "gemini-3.8-live";
+const liveModel = () =>
+  process.env.GEMINI_LIVE_MODEL?.trim() || "gemini-2.5-flash-native-audio-preview-12-2025";
 
 /** Config the browser passes to live.connect. The token enforces the same values server-side. */
 export const LIVE_CLIENT_CONFIG = {
@@ -41,7 +48,7 @@ export async function createLiveInterviewToken(input: {
   const model = liveModel();
 
   try {
-    const client = new GoogleGenAI({ apiKey: config.key });
+    const client = new GoogleGenAI({ apiKey: config.key, httpOptions: { apiVersion: "v1alpha" } });
     const token = await client.authTokens.create({
       config: {
         uses: 1,
@@ -56,7 +63,9 @@ export async function createLiveInterviewToken(input: {
             // Interview answers need thinking pauses before the AI takes its turn.
             realtimeInputConfig: {
               automaticActivityDetection: {
-                startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_LOW,
+                disabled: false,
+                startOfSpeechSensitivity: StartSensitivity.START_SENSITIVITY_HIGH,
+                prefixPaddingMs: 300,
                 endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_LOW,
                 silenceDurationMs: 1500,
               },
@@ -71,19 +80,27 @@ export async function createLiveInterviewToken(input: {
     if (!token.name) return { ok: false, message: "The voice service did not return a session token." };
     return { ok: true, data: { token: token.name, model } };
   } catch (error) {
-    console.warn("[ai] live token failed", error instanceof Error ? `${error.name}: ${error.message}` : "unknown");
-    return { ok: false, message: "The voice service could not be reached. Please try again in a moment." };
+    console.warn(
+      "[ai] live token failed",
+      error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      error && typeof error === "object" && "status" in error ? { status: error.status } : undefined,
+    );
+    return {
+      ok: false,
+      message: "The voice service could not be reached. Please try again in a moment.",
+    };
   }
 }
 
 const ANALYSIS_SYSTEM = `You coach students after a spoken mock interview on PLATO. You receive the interview context, a speech-to-text transcript and delivery measurements taken from the microphone. Return ONE JSON object and nothing else:
-{"scores":{"confidence":{"score":0,"note":""},"vocabulary":{"score":0,"note":""},"relevance":{"score":0,"note":""},"clarity":{"score":0,"note":""},"fluency":{"score":0,"note":""}},
+{"scores":{"knowledge":{"score":0,"note":""},"confidence":{"score":0,"note":""},"vocabulary":{"score":0,"note":""},"relevance":{"score":0,"note":""},"clarity":{"score":0,"note":""},"fluency":{"score":0,"note":""}},
  "summary":"two or three sentences","strengths":[],"improvements":[],
  "betterPhrasing":[{"said":"short quote from the candidate","tryInstead":"stronger wording"}],
  "suggestions":[{"title":"short practice task","reason":"why, from this interview","minutes":15,"topicId":null}]}
 
 Scoring (each 0-100; notes at most one sentence that cites evidence):
-- confidence: how assured the delivery sounds. Use the measurements: steady pace (about 110-170 words per minute is comfortable), few fillers (under about 3 per 100 words is good), short response latency, few long pauses, and loudness variation (very low means flat or monotone, moderate means engaged). Also hedging words ("I think maybe", "I'm not sure but") and trailing, unfinished answers.
+- knowledge: check the candidate’s actual claims against the question, reasoning, application, constraints and follow-up answers. Cite a specific claim or omission in the note and correct substantive errors. For HR or behavioral interviews assess demonstrated judgment, concrete actions, outcomes and role understanding. Do not assume personal stories are verified facts. Give 0–20 for no demonstrated understanding or fundamentally wrong answers, 21–49 for major gaps, 50–74 for correct basics with limited depth, 75–89 for accurate applied reasoning, 90–100 for exceptional depth and sound trade-offs. Confident delivery cannot make an incorrect answer correct.
+- confidence: estimate how assured the delivery comes across from available pace, pauses, fillers, and directness. Never infer inner confidence or penalise accent, microphone quality, missing measurements or thoughtful pauses. State uncertainty if evidence is limited.
 - vocabulary: range and precision of words, correct technical or professional terms, avoiding repetition and vague words.
 - relevance: how well answers addressed the questions asked and the interview context the candidate set.
 - clarity: structure (point first, then reasoning or example), concise answers, logical flow.
@@ -132,7 +149,10 @@ export async function analyzeVoiceInterview(input: {
     [
       ...messages,
       { role: "assistant", content: first.content.slice(0, 4000) },
-      { role: "user", content: `That response was rejected: ${firstResult.message} Return a corrected JSON object only.` },
+      {
+        role: "user",
+        content: `That response was rejected: ${firstResult.message} Return a corrected JSON object only.`,
+      },
     ],
     config,
     label,

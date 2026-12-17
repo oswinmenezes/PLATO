@@ -10,6 +10,7 @@ import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/time";
 import { listInterviewSessions } from "@/modules/interviews";
+import { ResetCountButton } from "./reset-count-button";
 
 export const metadata: Metadata = { title: "Mock interviews · PLATO" };
 
@@ -23,14 +24,17 @@ export default async function InterviewsPage() {
     <>
       <PageHeader
         title="Mock interviews"
-        description="Spoken interviews with an AI interviewer, then a score for confidence, vocabulary, relevance, clarity and fluency."
+        description="Spoken interviews with an AI interviewer, then a score for knowledge, confidence, relevance, clarity, fluency and vocabulary."
         actions={
-          <Button asChild>
-            <Link href="/student/interviews/new">
-              <MicIcon />
-              Start an interview
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+            <ResetCountButton />
+            <Button asChild>
+              <Link href="/student/interviews/new">
+                <MicIcon />
+                Start an interview
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -42,7 +46,7 @@ export default async function InterviewsPage() {
           </CardTitle>
           <CardDescription>
             Questions and scores are AI-generated practice feedback. Plato does not know what will appear in a real
-            interview. Audio is never saved; only the transcript is kept. Up to 5 voice interviews per 24 hours.
+            interview. Audio is never saved; only the transcript is kept. You get 5 interviews per 24 hours. Resetting the count keeps your interview history.
           </CardDescription>
         </CardHeader>
         {!configured && (

@@ -2,6 +2,7 @@
 export type HeatCell = { date: string; count: number; level: 0 | 1 | 2 | 3 | 4 } | null;
 export type Heatmap = { weeks: HeatCell[][]; months: { week: number; label: string }[]; total: number; activeDays: number; maxStreak: number };
 
+const monthFormat = new Intl.DateTimeFormat("en-IN", { month: "short", timeZone: "UTC" });
 const DAY = 86_400_000;
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -31,7 +32,7 @@ export function buildHeatmap(calendar: Record<string, number>, endIso: string): 
       col.push({ date, count, level });
       const m = new Date(t).getUTCMonth();
       if (m !== lastMonth && new Date(t).getUTCDate() <= 7) {
-        months.push({ week: w, label: new Date(t).toLocaleString("en-IN", { month: "short", timeZone: "UTC" }) });
+        months.push({ week: w, label: monthFormat.format(t) });
         lastMonth = m;
       }
     }

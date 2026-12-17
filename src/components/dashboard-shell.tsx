@@ -1,26 +1,30 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AppSidebar, DashboardBrand } from "@/components/app-sidebar";
 import { NavUser } from "@/components/nav-user";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createClient } from "@/lib/supabase/server";
 import type { Viewer } from "@/modules/identity/types";
 import { getInbox } from "@/modules/notifications/service";
 
+async function InboxBell({ userId }: { userId: string }) {
+  const inbox = await getInbox(await createClient(), userId, 8);
+  return <NotificationBell items={inbox.items} unread={inbox.unread} now={inboxNow()} />;
+}
+
 /** The full-width header stays above the collapsible desktop sidebar. */
-export async function DashboardShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
-  const inbox = await getInbox(await createClient(), viewer.userId, 8);
+export function DashboardShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   return (
     <SidebarProvider className="flex-col">
       <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center gap-1 border-b bg-background/80 px-2 sm:gap-2 backdrop-blur-xl sm:px-8">
-        <SidebarTrigger className="-ml-1" />
-        <Separator orientation="vertical" className="hidden sm:mr-2 sm:block data-vertical:h-5 data-vertical:self-auto" />
+        <SidebarTrigger className="-ml-1 md:hidden" aria-label="Open navigation" />
         <DashboardBrand accountType={viewer.accountType} />
         <div className="ml-auto flex items-center gap-1.5">
-          <NotificationBell items={inbox.items} unread={inbox.unread} now={inboxNow()} />
+          <Suspense fallback={<Skeleton className="size-8 rounded-full" />}>
+            <InboxBell userId={viewer.userId} />
+          </Suspense>
           <ThemeToggle />
           <NavUser name={viewer.displayName ?? viewer.email ?? "Account"} email={viewer.email} />
         </div>
