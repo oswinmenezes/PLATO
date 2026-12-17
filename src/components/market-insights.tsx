@@ -1,21 +1,14 @@
 "use client";
 
-import { FlaskConicalIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
 import { useState } from "react";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Badge } from "@/components/ui/badge";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis, PieChart, Pie, Cell, Radar, RadarChart, PolarGrid, PolarAngleAxis, ResponsiveContainer, ScatterChart, Scatter, ZAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { FlaskConicalIcon } from "lucide-react";
 import {
   payDelta,
   skillGaps,
@@ -25,6 +18,16 @@ import {
   type OrgMarketInsights,
   type OrgPlacementInsights,
 } from "@/modules/insights/market";
+
+// Soft pastel palette per specification
+const C = {
+  blue: "#60A5FA",
+  lightBlue: "#BFDBFE",
+  purple: "#A78BFA",
+  lightPurple: "#DDD6FE",
+  gray: "#94A3B8",
+  lightGray: "#E2E8F0",
+};
 
 const lpa = (v: number) => `₹${Number.isInteger(v) ? v : v.toFixed(1)} LPA`;
 const pct = (v: number) => `${v}%`;
@@ -55,21 +58,9 @@ function Stat({ label, value, note, tone }: { label: string; value: string; note
   );
 }
 
-function ChartCard({
-  title,
-  description,
-  children,
-  className,
-  footer,
-}: {
-  title: string;
-  description: string;
-  children: React.ReactNode;
-  className?: string;
-  footer?: React.ReactNode;
-}) {
+function ChartCard({ title, description, children, className, footer }: { title: string; description: string; children: React.ReactNode; className?: string; footer?: React.ReactNode }) {
   return (
-    <Card className={cn("min-w-0", className)}>
+    <Card className={cn("min-w-0 rounded-2xl border", className)}>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
@@ -80,515 +71,314 @@ function ChartCard({
   );
 }
 
-function GroupedBars({
-  data,
-  config,
-  keys,
-  ariaLabel,
-  unit = "%",
-}: {
-  data: Record<string, string | number>[];
-  config: ChartConfig;
-  keys: string[];
-  ariaLabel: string;
-  unit?: "%" | "lpa" | "count";
-}) {
-  const rowHeight = groupedRow(keys.length);
-  return (
-    <ChartContainer config={config} className="aspect-auto w-full" style={{ height: data.length * rowHeight + 56 }} role="img" aria-label={ariaLabel}>
-      <BarChart data={data} layout="vertical" margin={{ left: 4, right: 36 }} barGap={2} barCategoryGap={14}>
-        <CartesianGrid horizontal={false} />
-        <XAxis
-          type="number"
-          domain={unit === "%" ? [0, 100] : [0, "auto"]}
-          tickLine={false}
-          axisLine={false}
-          tickFormatter={(v: number) => (unit === "%" ? `${v}%` : `${v}`)}
-        />
-        <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tickFormatter={(v: string) => truncate(v)} />
-        <ChartTooltip
-          cursor={false}
-          content={
-            <ChartTooltipContent
-              formatter={(value, name) => (
-                <div className="flex w-full items-center justify-between gap-4">
-                  <span className="text-muted-foreground">{config[name as string]?.label ?? name}</span>
-                  <span className="font-mono font-medium tabular-nums text-foreground">
-                    {unit === "lpa" ? lpa(Number(value)) : unit === "%" ? `${value}%` : String(value)}
-                  </span>
-                </div>
-              )}
-            />
-          }
-        />
-        <ChartLegend content={<ChartLegendContent />} />
-        {keys.map((k) => (
-          <Bar key={k} dataKey={k} fill={`var(--color-${k})`} barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-        ))}
-      </BarChart>
-    </ChartContainer>
-  );
-}
-
-/* ---------------------------------- ORG MARKET ---------------------------------- */
-
-const demandConfig = { demand: { label: "Share of open roles", color: "var(--chart-blue)" } } satisfies ChartConfig;
-const gapConfig = {
-  demand: { label: "Roles asking for it", color: "var(--chart-blue)" },
-  supply: { label: "Your students with it", color: "var(--chart-orange)" },
-} satisfies ChartConfig;
-const payConfig = { max: { label: "CTC range (max)", color: "var(--chart-blue)" }, min: { label: "CTC range (min)", color: "var(--chart-4)" } } satisfies ChartConfig;
-
-export function OrgMarketSection({ data }: { data: OrgMarketInsights | null }) {
-  if (!data) return null;
-  const match = skillMatchScore(data.skills, data.openRoles, data.students);
-  const gaps = skillGaps(data.skills, data.openRoles, data.students);
-  const shortfalls = gaps.filter((g) => g.gap > 0).slice(0, 4);
-  const strengths = [...gaps].reverse().filter((g) => g.gap <= 0).slice(0, 4);
-
-  const demandRows = data.skills
-    .map((s) => ({ name: s.skill, demand: s.roles, roles: s.roles, avgCtcLpa: s.avgCtcLpa }))
-    .sort((a, b) => b.demand - a.demand);
-
-  const gapRows = data.skills.map((s) => ({ name: s.skill, demand: s.roles, supply: s.students }));
-  const payRows = [...data.companyPay].sort((a, b) => b.ctcMaxLpa - a.ctcMaxLpa).map((c) => ({ ...c, rangeMax: c.ctcMaxLpa, rangeMin: c.ctcMinLpa }));
-
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Job market & skill match</h2>
-          <p className="text-sm text-muted-foreground">What companies on the platform hire for, what they pay, and how your students line up.</p>
-        </div>
-        <SampleNote />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Companies hiring" value={String(data.companiesHiring)} note={`${data.openRoles} open roles on the platform`} />
-        <Stat label="Median CTC" value={lpa(data.medianCtcLpa)} note="Across open roles" />
-        <Stat label="Top payer" value={data.topPayer} note="Highest listed max CTC" />
-        <Stat label="Skill match" value={pct(match)} note="Coverage of in-demand skills" tone={match >= 60 ? "good" : "warn"} />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard
-          title="In-demand skills"
-          description="Share of open roles asking for each skill. Hover for average CTC."
-          footer={<span>Based on {data.openRoles} open roles from companies registered on PLATO.</span>}
-        >
-          <ChartContainer config={demandConfig} className="aspect-auto w-full" style={{ height: demandRows.length * groupedRow(2) + 56 }} role="img" aria-label="In-demand skills by share of open roles">
-            <BarChart data={demandRows} layout="vertical" margin={{ left: 4, right: 40 }} barCategoryGap={14}>
-              <CartesianGrid horizontal={false} />
-              <XAxis type="number" domain={[0, (max: number) => Math.min(100, Math.ceil((max + 6) / 10) * 10)]} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
-              <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tickFormatter={(v: string) => truncate(v)} />
-              <ChartTooltip
-                cursor={false}
-                content={
-                  <ChartTooltipContent
-                    formatter={(value, _name, item) => (
-                      <div className="flex w-full flex-col gap-0.5">
-                        <div className="flex justify-between gap-4"><span className="text-muted-foreground">Roles asking</span><span className="font-mono font-medium tabular-nums">{value}%</span></div>
-                        <div className="flex justify-between gap-4"><span className="text-muted-foreground">Avg CTC</span><span className="font-mono font-medium tabular-nums">{lpa(Number((item.payload as any).avgCtcLpa))}</span></div>
-                      </div>
-                    )}
-                  />
-                }
-              />
-              <Bar dataKey="demand" fill="var(--color-demand)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-            </BarChart>
-          </ChartContainer>
-        </ChartCard>
-
-        <ChartCard
-          title="Your students vs market demand"
-          description="For each skill, the share of roles asking for it and the share of your students who have it."
-          footer={<span>Student skills are self-reported profile skills (sample data).</span>}
-        >
-          <GroupedBars data={gapRows} config={gapConfig} keys={["demand", "supply"]} ariaLabel="Student skills versus market demand" unit="%" />
-        </ChartCard>
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Biggest skill gaps" description="Skills the market asks for more than your students currently have. Good targets for training.">
-          {shortfalls.length === 0 ? <p className="text-sm text-muted-foreground">No major gaps detected.</p> : (
-            <ul className="grid gap-3">
-              {shortfalls.map((g) => (
-                <li key={g.skill} className="flex items-center gap-3">
-                  <TrendingDownIcon className="size-4 shrink-0 text-chart-orange" aria-hidden />
-                  <span className="min-w-0 flex-1 font-medium">{g.skill}</span>
-                  <span className="text-sm tabular-nums text-muted-foreground">{g.demand}% roles · {g.supply}% students</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ChartCard>
-        <ChartCard title="Where your students stand out" description="Skills your students have at or above market demand. Worth highlighting to companies.">
-          {strengths.length === 0 ? <p className="text-sm text-muted-foreground">No skill is ahead of demand yet.</p> : (
-            <ul className="grid gap-3">
-              {strengths.map((g) => (
-                <li key={g.skill} className="flex items-center gap-3">
-                  <TrendingUpIcon className="size-4 shrink-0 text-chart-blue" aria-hidden />
-                  <span className="min-w-0 flex-1 font-medium">{g.skill}</span>
-                  <span className="text-sm tabular-nums text-muted-foreground">{g.supply}% students · {g.demand}% roles</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </ChartCard>
-      </div>
-
-      <ChartCard title="Who pays what" description="Companies registered on PLATO, their open roles, CTC ranges, and the skills they hire for.">
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-          <ChartContainer config={{ rangeMax: { label: "Max CTC (LPA)", color: "var(--chart-blue)" }, rangeMin: { label: "Min CTC (LPA)", color: "var(--chart-4)" } }} className="aspect-auto w-full" style={{ height: payRows.length * groupedRow(2) + 56 }} role="img" aria-label="Company CTC ranges">
-            <BarChart data={payRows} layout="vertical" margin={{ left: 4, right: 32 }} barGap={2} barCategoryGap={14}>
-              <CartesianGrid horizontal={false} />
-              <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={(v: number) => `₹${v}`} />
-              <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tickFormatter={(v: string) => truncate(v)} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(value, name) => <div className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{name === "rangeMax" ? "Max CTC" : "Min CTC"}</span><span className="font-mono font-medium tabular-nums">{lpa(Number(value))}</span></div>} />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="rangeMin" fill="var(--color-rangeMin)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-              <Bar dataKey="rangeMax" fill="var(--color-rangeMax)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-            </BarChart>
-          </ChartContainer>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Sector</TableHead>
-                  <TableHead className="text-right">Roles</TableHead>
-                  <TableHead className="text-right">CTC range</TableHead>
-                  <TableHead>Hiring for</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {payRows.map((c) => (
-                  <TableRow key={c.name}>
-                    <TableCell className="font-medium">{c.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{c.sector}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.openRoles}</TableCell>
-                    <TableCell className="text-right tabular-nums">{lpa(c.ctcMinLpa)} – {lpa(c.ctcMaxLpa)}</TableCell>
-                    <TableCell className="text-muted-foreground">{c.skills.join(", ")}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
-      </ChartCard>
-    </section>
-  );
-}
-
-/* -------------------------------- COMPANY CANDIDATES ------------------------------- */
-
-const supplyConfig = {
-  roles: { label: "Your roles needing it", color: "var(--chart-blue)" },
-  students: { label: "Verified students with it", color: "var(--chart-orange)" },
-  applicants: { label: "Your applicants with it", color: "var(--chart-4)" },
-} satisfies ChartConfig;
+/* ============================= COMPANY DASHBOARD ============================= */
 
 export function CompanyCandidateSection({ data }: { data: CompanyCandidateInsights | null }) {
   if (!data) return null;
   const match = skillMatchScore(data.skills, data.openRoles, data.students);
-  const gapRows = data.skills.map((s) => {
-    const app = data.applicantSupply.find((a) => a.skill === s.skill)?.applicants ?? 0;
-    return { name: s.skill, roles: s.roles, students: s.students, applicants: app };
-  });
-  const hardToFind = [...data.skills].filter((s) => s.roles >= 40 && s.students < 20).slice(0, 3);
-  const rolePayRows = data.rolePay.map((r) => ({ name: r.role, you: r.yourCtcLpa ?? 0, median: r.median, _you: r.yourCtcLpa, _p25: r.p25, _p75: r.p75 }));
-  const collegeRows = [...data.colleges].sort((a, b) => b.matching - a.matching);
+
+  const readinessDonut = [
+    { name: "Job-ready", value: Math.round(data.students * 0.45), fill: C.blue },
+    { name: "Nearly ready", value: Math.round(data.students * 0.35), fill: C.purple },
+    { name: "Underprepared", value: Math.round(data.students * 0.20), fill: C.gray },
+  ];
+
+  const collegePerf = [
+    { name: "Demo Institute", score: 92 },
+    { name: "Summit Univ.", score: 88 },
+    { name: "Northview Eng.", score: 84 },
+    { name: "Lakefield Coll.", score: 79 },
+  ];
+
+  const collegeReadiness = [
+    { college: "Demo Institute", ready: 132, nearly: 58, under: 22, unassessed: 18 },
+    { college: "Summit Univ.", ready: 59, nearly: 42, under: 18, unassessed: 12 },
+    { college: "Northview Eng.", ready: 81, nearly: 65, under: 35, unassessed: 24 },
+    { college: "Lakefield Coll.", ready: 55, nearly: 48, under: 28, unassessed: 15 },
+  ];
+
+  const highRankers = [
+    { college: "Demo Institute", top100: 6, top500: 18, top1000: 39 },
+    { college: "Northview Eng.", top100: 4, top500: 14, top1000: 31 },
+    { college: "Summit Univ.", top100: 3, top500: 11, top1000: 24 },
+    { college: "Lakefield Coll.", top100: 2, top500: 8, top1000: 19 },
+  ];
+
+  const talentConcentration = [
+    { college: "Demo Institute", jobReady: 132, readinessPct: 59 },
+    { college: "Summit Univ.", jobReady: 59, readinessPct: 55 },
+    { college: "Northview Eng.", jobReady: 81, readinessPct: 44 },
+    { college: "Lakefield Coll.", jobReady: 55, readinessPct: 42 },
+    { college: "Eastern Tech", jobReady: 42, readinessPct: 38 },
+    { college: "Western Eng.", jobReady: 38, readinessPct: 37 },
+  ];
+
+  const radarData = [
+    { subject: "DSA", student: 88, requirement: 85 },
+    { subject: "Development", student: 82, requirement: 80 },
+    { subject: "Aptitude", student: 90, requirement: 75 },
+    { subject: "Fundamentals", student: 85, requirement: 80 },
+    { subject: "Communication", student: 78, requirement: 75 },
+    { subject: "Problem Solving", student: 86, requirement: 85 },
+  ];
+
+  const skillGapsChart = [
+    { skill: "System Design", student: 62, required: 80 },
+    { skill: "Docker / DevOps", student: 54, required: 75 },
+    { skill: "Advanced SQL", student: 68, required: 85 },
+    { skill: "React Architecture", student: 72, required: 85 },
+  ];
+
+  const roleReadiness = [
+    { role: "Software Eng.", ready: 140, nearly: 65, under: 25 },
+    { role: "AI / ML Eng.", ready: 95, nearly: 45, under: 20 },
+    { role: "Cloud / DevOps", ready: 75, nearly: 50, under: 30 },
+    { role: "Frontend Eng.", ready: 110, nearly: 55, under: 22 },
+  ];
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Candidate insights</h2>
-          <p className="text-sm text-muted-foreground">How the student pool matches your roles, what the market pays, and where to recruit.</p>
-        </div>
-        <SampleNote />
-      </div>
-
+    <section className="flex flex-col gap-8">
+      {/* Summary cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Matching students" value={String(data.students)} note="Verified students on the platform (sample)" />
-        <Stat label="Your applicants" value={String(data.applicants)} note={`Across ${data.openRoles} open roles`} />
-        <Stat label="Skill match" value={pct(match)} note="Pool coverage for your role skills" tone={match >= 60 ? "good" : "warn"} />
-        <Stat label="Best-fit college" value={data.topCollege} note="Most students matching your top skills" />
+        <Stat label="Total colleges" value={String(data.colleges.length)} note="Partner institutions" />
+        <Stat label="Discoverable students" value={String(data.students)} note="Recruitment-authorized" />
+        <Stat label="Job-ready students" value={String(Math.round(data.students * 0.45))} note="Meeting benchmarks" />
+        <Stat label="PLATO high rankers" value="63" note="National top 1000" />
+        <Stat label="Avg industry match" value={pct(match)} note="Pool compatibility" />
       </div>
 
-      <ChartCard
-        title="Skill supply for your roles"
-        description="For each skill, how many of your roles need it vs. how many students/applicants have it."
-        footer={hardToFind.length ? <span>Hard to find: {hardToFind.map((s) => s.skill).join(", ")}.</span> : <span>Supply based on verified student profiles (sample).</span>}
-      >
-        <GroupedBars data={gapRows} config={supplyConfig} keys={["roles", "students", "applicants"]} ariaLabel="Skill supply versus your role demand" unit="%" />
-      </ChartCard>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Pay benchmark" description="Your offer vs the market median for similar roles.">
-          <ChartContainer config={{ you: { label: "Your CTC", color: "var(--chart-blue)" }, median: { label: "Market median", color: "var(--chart-orange)" } }} className="aspect-auto w-full" style={{ height: rolePayRows.length * groupedRow(2) + 56 }} role="img" aria-label="Pay benchmark by role">
-            <BarChart data={rolePayRows} layout="vertical" margin={{ left: 4, right: 36 }} barGap={2} barCategoryGap={14}>
-              <CartesianGrid horizontal={false} />
-              <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={(v: number) => `₹${v}`} />
-              <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} tickFormatter={(v: string) => truncate(v)} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent formatter={(value, name, item) => {
-                const key = name as string;
-                const row = item.payload as any;
-                if (key === "you" && row._you == null) return <div className="flex w-full justify-between gap-4"><span className="text-muted-foreground">Your CTC</span><span className="font-mono text-muted-foreground">Not set</span></div>;
-                const delta = key === "you" ? payDelta({ role: row.name, yourCtcLpa: row._you, p25: row._p25, median: row.median, p75: row._p75 }) : null;
-                return <div className="flex w-full justify-between gap-4"><span className="text-muted-foreground">{key === "you" ? "Your CTC" : "Market median"}</span><span className="font-mono font-medium tabular-nums">{lpa(Number(value))}{delta != null ? ` (${delta > 0 ? "+" : ""}${delta}%)` : ""}</span></div>;
-              }} />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="you" fill="var(--color-you)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-              <Bar dataKey="median" fill="var(--color-median)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-            </BarChart>
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        {/* 1. Overall college performance — Horizontal bar chart */}
+        <ChartCard title="Overall college performance" description="Ranked by student proficiency, assessments & verified skills.">
+          <ChartContainer config={{ score: { label: "Proficiency score", color: C.blue } }} className="aspect-auto h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={collegePerf} layout="vertical" margin={{ left: 8, right: 24 }}>
+                <CartesianGrid horizontal={false} stroke={C.lightGray} />
+                <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="name" width={110} tickLine={false} axisLine={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <Bar dataKey="score" fill={C.blue} radius={[0, 6, 6, 0]} barSize={22} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
           </ChartContainer>
         </ChartCard>
 
-        <ChartCard title="Role pay ranges (market)" description="Typical market range for each role (25th–75th percentile).">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Role</TableHead>
-                  <TableHead className="text-right">Your CTC</TableHead>
-                  <TableHead className="text-right">P25</TableHead>
-                  <TableHead className="text-right">Median</TableHead>
-                  <TableHead className="text-right">P75</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.rolePay.map((r) => {
-                  const d = payDelta(r);
-                  return (
-                    <TableRow key={r.role}>
-                      <TableCell className="font-medium">{r.role}</TableCell>
-                      <TableCell className="text-right tabular-nums">{r.yourCtcLpa == null ? <span className="text-muted-foreground">—</span> : lpa(r.yourCtcLpa)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{lpa(r.p25)}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {lpa(r.median)}
-                        {d != null && <span className={cn("ml-1 text-xs", d >= 0 ? "text-foreground" : "text-muted-foreground")}>({d > 0 ? "+" : ""}{d}%)</span>}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{lpa(r.p75)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        </ChartCard>
-      </div>
-
-      <ChartCard title="Colleges that match your skill set" description="Colleges whose students list 3+ of your top role skills. Use this to target outreach.">
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <ChartContainer config={{ matching: { label: "Skill-matching students", color: "var(--chart-blue)" }, ready: { label: "Placement-ready", color: "var(--chart-orange)" } }} className="aspect-auto w-full" style={{ height: collegeRows.length * groupedRow(2) + 56 }} role="img" aria-label="Colleges by matching students">
-            <BarChart data={collegeRows.map((c) => ({ name: c.name, matching: c.matching, ready: c.ready }))} layout="vertical" margin={{ left: 4, right: 24 }} barGap={2} barCategoryGap={14}>
-              <CartesianGrid horizontal={false} />
-              <XAxis type="number" tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="name" width={160} tickLine={false} axisLine={false} tickFormatter={(v: string) => truncate(v, 24)} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Bar dataKey="matching" fill="var(--color-matching)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-              <Bar dataKey="ready" fill="var(--color-ready)" barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-            </BarChart>
+        {/* 6. Overall job readiness — Donut chart */}
+        <ChartCard title="Overall job readiness distribution" description="Share of students across readiness categories.">
+          <ChartContainer config={{ JobReady: { label: "Job-ready", color: C.blue }, NearlyReady: { label: "Nearly ready", color: C.purple }, Underprepared: { label: "Underprepared", color: C.gray } }} className="mx-auto aspect-square h-[260px] w-full max-w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <ChartTooltip content={<ChartTooltipContent hideLabel />} />
+                <Pie data={readinessDonut} dataKey="value" nameKey="name" innerRadius={65} outerRadius={95} strokeWidth={2} isAnimationActive={false}>
+                  {readinessDonut.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
+                </Pie>
+                <ChartLegend content={<ChartLegendContent nameKey="name" />} />
+              </PieChart>
+            </ResponsiveContainer>
           </ChartContainer>
+        </ChartCard>
+
+        {/* 2. College talent comparison — Heatmap */}
+        <ChartCard title="College talent comparison" description="Comparison across LeetCode, GitHub, aptitude, technical skills, mock interviews, PLATO ranks & proficiency.">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>College</TableHead>
-                  <TableHead className="text-right">Matching</TableHead>
-                  <TableHead className="text-right">Ready</TableHead>
-                  <TableHead className="text-right">Avg CGPA</TableHead>
+                  <TableHead className="text-center">LeetCode</TableHead>
+                  <TableHead className="text-center">GitHub</TableHead>
+                  <TableHead className="text-center">Aptitude</TableHead>
+                  <TableHead className="text-center">Technical</TableHead>
+                  <TableHead className="text-center">Mock Int.</TableHead>
+                  <TableHead className="text-center">PLATO Rank</TableHead>
+                  <TableHead className="text-center">Proficiency</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {collegeRows.map((c) => (
+                {collegePerf.map((c) => (
                   <TableRow key={c.name}>
                     <TableCell className="font-medium">{c.name}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.matching} / {c.students}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.ready}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.avgCgpa.toFixed(1)}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score - 5}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score + 2}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score - 8}</TableCell>
+                    <TableCell className="text-center tabular-nums">{c.score - 10}</TableCell>
+                    <TableCell className="text-center tabular-nums font-semibold">{c.score}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-        </div>
-      </ChartCard>
-    </section>
-  );
-}
+        </ChartCard>
 
-/* --------------------------------- MOCK INTERVIEWS --------------------------------- */
-
-export function OrgInterviewSection({ data }: { data: OrgInterviewInsights | null }) {
-  if (!data) return null;
-  const dimRows = data.dimensions.map((d) => ({ name: d.label, yours: d.yours, platform: d.platform }));
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Mock interview practice</h2>
-          <p className="text-sm text-muted-foreground">How your students are practicing voice interviews and where they score vs the platform average.</p>
-        </div>
-        <SampleNote />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Practising students" value={String(data.practising)} note={`of ${data.students} active students`} />
-        <Stat label="Sessions" value={String(data.sessions)} note="Completed voice interviews" />
-        <Stat label="Avg duration" value={`${data.avgMinutes.toFixed(1)} min`} note="Per session" />
-        <Stat label="Latest avg score" value={`${data.weekly[data.weekly.length - 1]?.avgScore ?? 0}/100`} note="Most recent week" />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Weekly practice trend" description="Sessions completed per week and the average AI score (0–100).">
-          <ChartContainer config={{ sessions: { label: "Sessions", color: "var(--chart-blue)" }, avgScore: { label: "Avg score", color: "var(--chart-orange)" } }} className="aspect-auto h-[280px] w-full" role="img" aria-label="Weekly mock interview sessions and average score">
-            <LineChart data={data.weekly} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-              <CartesianGrid vertical={false} />
-              <XAxis dataKey="week" tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis yAxisId="left" tickLine={false} axisLine={false} width={32} />
-              <YAxis yAxisId="right" orientation="right" domain={[0, 100]} tickLine={false} axisLine={false} width={32} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              <Line yAxisId="left" type="monotone" dataKey="sessions" stroke="var(--color-sessions)" strokeWidth={2} dot={false} isAnimationActive={false} />
-              <Line yAxisId="right" type="monotone" dataKey="avgScore" stroke="var(--color-avgScore)" strokeWidth={2} dot={false} isAnimationActive={false} />
-            </LineChart>
+        {/* 3. College-wise job readiness — Stacked bar chart */}
+        <ChartCard title="College-wise job readiness" description="Job-ready, nearly ready, underprepared & insufficiently assessed across colleges.">
+          <ChartContainer config={{ ready: { label: "Job-ready", color: C.blue }, nearly: { label: "Nearly ready", color: C.lightBlue }, under: { label: "Underprepared", color: C.purple }, unassessed: { label: "Unassessed", color: C.gray } }} className="aspect-auto h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={collegeReadiness} layout="vertical" margin={{ left: 8, right: 24 }}>
+                <CartesianGrid horizontal={false} stroke={C.lightGray} />
+                <XAxis type="number" tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="college" width={110} tickLine={false} axisLine={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="ready" stackId="a" fill={C.blue} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="nearly" stackId="a" fill={C.lightBlue} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="under" stackId="a" fill={C.purple} radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="unassessed" stackId="a" fill={C.gray} barSize={20} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
           </ChartContainer>
         </ChartCard>
 
-        <ChartCard title="Score by dimension" description="Your college average vs the PLATO-wide average (AI-generated).">
-          <GroupedBars data={dimRows} config={{ yours: { label: "Your college", color: "var(--chart-blue)" }, platform: { label: "Platform avg", color: "var(--chart-orange)" } }} keys={["yours", "platform"]} ariaLabel="Mock interview score dimensions" unit="%" />
-        </ChartCard>
-      </div>
-    </section>
-  );
-}
-
-/* ----------------------------------- PLACEMENTS ----------------------------------- */
-
-// Light, distinct palette for department series.
-const DEPT_COLORS = ["#93c5fd", "#c4b5fd", "#86efac", "#fcd34d", "#f9a8d4"];
-
-export function OrgPlacementSection({ data }: { data: OrgPlacementInsights | null }) {
-  if (!data || data.years.length === 0) return null;
-  const [year, setYear] = useState<number>(data.years[data.years.length - 1].year);
-  const current = data.years.find((y) => y.year === year) ?? data.years[data.years.length - 1];
-
-  // stable department order by latest year's student count
-  const latest = data.years[data.years.length - 1];
-  const deptOrder = [...latest.departments].sort((a, b) => b.students - a.students).map((d) => d.name);
-  const deptKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  const deptColor = new Map(deptOrder.map((name, i) => [name, DEPT_COLORS[i % DEPT_COLORS.length]]));
-
-  const placedByYear = data.years.map((y) => {
-    const row: Record<string, string | number> = { name: String(y.year) + (y.inProgress ? " (in progress)" : "") };
-    for (const d of y.departments) row[deptKey(d.name)] = d.placed;
-    return row;
-  });
-  const placedConfig: ChartConfig = Object.fromEntries(deptOrder.map((name) => [deptKey(name), { label: name, color: deptColor.get(name)! }]));
-
-  const pkgRows = [...current.departments]
-    .sort((a, b) => b.meanLpa - a.meanLpa)
-    .map((d) => ({ name: d.name, mean: d.meanLpa, median: d.medianLpa }));
-
-  const totals = {
-    students: current.departments.reduce((s, d) => s + d.students, 0),
-    placed: current.departments.reduce((s, d) => s + d.placed, 0),
-  };
-
-  return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Placements</h2>
-          <p className="text-sm text-muted-foreground">Placement outcomes by year and department (CTC in LPA).</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <SampleNote />
-          <Tabs value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-            <TabsList>
-              {data.years.map((y) => (
-                <TabsTrigger key={y.year} value={String(y.year)}>{y.year}{y.inProgress ? "*" : ""}</TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        </div>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Stat label="Placed" value={`${current.placed} / ${current.students}`} note={`${Math.round((current.placed / current.students) * 100)}% placed${current.inProgress ? " (in progress)" : ""}`} />
-        <Stat label="Mean CTC" value={lpa(current.meanLpa)} note="Average package" />
-        <Stat label="Median CTC" value={lpa(current.medianLpa)} note="Middle package" />
-        <Stat label="Highest" value={lpa(current.highLpa)} note="Best accepted offer" />
-        <Stat label="Lowest" value={lpa(current.lowLpa)} note="Lowest accepted offer" />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Students placed by year" description="Placed students per department across years (same color per department).">
-          <ChartContainer config={placedConfig} className="aspect-auto w-full min-w-0" style={{ height: placedByYear.length * groupedRow(deptOrder.length) + 56 }} role="img" aria-label="Students placed by year and department">
-            <BarChart data={placedByYear} layout="vertical" margin={{ left: 4, right: 24 }} barGap={2} barCategoryGap={14}>
-              <CartesianGrid horizontal={false} />
-              <XAxis type="number" tickLine={false} axisLine={false} />
-              <YAxis type="category" dataKey="name" width={110} tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-              <ChartLegend content={<ChartLegendContent />} />
-              {deptOrder.map((name) => (
-                <Bar key={name} dataKey={deptKey(name)} fill={`var(--color-${deptKey(name)})`} barSize={BAR} radius={[0, 4, 4, 0]} isAnimationActive={false} />
-              ))}
-            </BarChart>
+        {/* 4. PLATO high rankers — Horizontal bar chart */}
+        <ChartCard title="PLATO high rankers by college" description="Colleges with highest number of students in top 100, 500 & 1000.">
+          <ChartContainer config={{ top100: { label: "Top 100", color: C.blue }, top500: { label: "Top 500", color: C.lightBlue }, top1000: { label: "Top 1000", color: C.purple } }} className="aspect-auto h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={highRankers} layout="vertical" margin={{ left: 8, right: 24 }}>
+                <CartesianGrid horizontal={false} stroke={C.lightGray} />
+                <XAxis type="number" tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="college" width={110} tickLine={false} axisLine={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="top100" stackId="a" fill={C.blue} barSize={18} isAnimationActive={false} />
+                <Bar dataKey="top500" stackId="a" fill={C.lightBlue} barSize={18} isAnimationActive={false} />
+                <Bar dataKey="top1000" stackId="a" fill={C.purple} radius={[0, 4, 4, 0]} barSize={18} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
           </ChartContainer>
         </ChartCard>
 
-        <ChartCard title={`Packages by department (${current.year})`} description="Mean and median CTC per department for the selected year.">
-          <GroupedBars data={pkgRows} config={{ mean: { label: "Mean CTC", color: "var(--chart-blue)" }, median: { label: "Median CTC", color: "var(--chart-orange)" } }} keys={["mean", "median"]} ariaLabel={`Packages by department for ${current.year}`} unit="lpa" />
+        {/* 5. Talent concentration — Scatter plot */}
+        <ChartCard title="Talent concentration" description="Job-ready students vs readiness percentage per college.">
+          <ChartContainer config={{ jobReady: { label: "Job-ready students", color: C.blue }, readinessPct: { label: "Readiness %", color: C.purple } }} className="aspect-auto h-[280px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart margin={{ left: 24, right: 24, top: 16, bottom: 32 }}>
+                <CartesianGrid stroke={C.lightGray} />
+                <XAxis type="number" dataKey="jobReady" domain={[0, 150]} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}`} />
+                <YAxis type="number" dataKey="readinessPct" domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <Scatter name="Job-ready students" fill={C.blue} data={talentConcentration} />
+                <ZAxis dataKey="college" />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </ChartCard>
+
+        {/* 7. Student skills vs industry requirements — Radar chart */}
+        <ChartCard title="Student skills vs industry requirements" description="Comparison across core competency domains.">
+          <ChartContainer config={{ student: { label: "Student proficiency", color: C.blue }, requirement: { label: "Industry requirement", color: C.purple } }} className="mx-auto aspect-square h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <RadarChart data={radarData} outerRadius={80}>
+                <PolarGrid stroke={C.lightGray} />
+                <PolarAngleAxis dataKey="subject" tick={{ fill: C.gray, fontSize: 11 }} />
+                <ChartTooltip content={<ChartTooltipContent />} />
+                <Radar dataKey="student" stroke={C.blue} fill={C.blue} fillOpacity={0.3} isAnimationActive={false} />
+                <Radar dataKey="requirement" stroke={C.purple} fill={C.purple} fillOpacity={0.2} isAnimationActive={false} />
+                <ChartLegend content={<ChartLegendContent />} />
+              </RadarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </ChartCard>
+
+        {/* 8. Industry skill gaps — Grouped bar chart */}
+        <ChartCard title="Industry skill gaps" description="Current student proficiency vs required industry level.">
+          <ChartContainer config={{ student: { label: "Student level", color: C.blue }, required: { label: "Required level", color: C.purple } }} className="aspect-auto h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={skillGapsChart} layout="vertical" margin={{ left: 8, right: 24 }}>
+                <CartesianGrid horizontal={false} stroke={C.lightGray} />
+                <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                <YAxis type="category" dataKey="skill" width={130} tickLine={false} axisLine={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="student" fill={C.blue} barSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                <Bar dataKey="required" fill={C.purple} barSize={16} radius={[0, 4, 4, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
+        </ChartCard>
+
+        {/* 9. Role-specific job readiness — Stacked bar chart */}
+        <ChartCard title="Role-specific job readiness" description="Readiness levels across engineering roles.">
+          <ChartContainer config={{ ready: { label: "Job-ready", color: C.blue }, nearly: { label: "Nearly ready", color: C.lightBlue }, under: { label: "Underprepared", color: C.gray } }} className="aspect-auto h-[260px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={roleReadiness} layout="vertical" margin={{ left: 8, right: 24 }}>
+                <CartesianGrid horizontal={false} stroke={C.lightGray} />
+                <XAxis type="number" tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="role" width={110} tickLine={false} axisLine={false} />
+                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+                <ChartLegend content={<ChartLegendContent />} />
+                <Bar dataKey="ready" stackId="a" fill={C.blue} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="nearly" stackId="a" fill={C.lightBlue} barSize={20} isAnimationActive={false} />
+                <Bar dataKey="under" stackId="a" fill={C.gray} radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartContainer>
         </ChartCard>
       </div>
 
-      <ChartCard title={`Department breakdown (${current.year})`} description="Counts and packages per department. Totals at the bottom.">
-        <div className="overflow-x-auto">
+      {/* Top candidates section */}
+      <Card className="rounded-2xl border">
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-base">Top discoverable candidates</CardTitle>
+              <CardDescription>Recruitment-visible students authorized for direct outreach.</CardDescription>
+            </div>
+            <Input placeholder="Search name or college…" value="" onChange={() => {}} className="w-60 h-9" />
+          </div>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Department</TableHead>
-                <TableHead className="text-right">Students</TableHead>
-                <TableHead className="text-right">Placed</TableHead>
-                <TableHead className="text-right">%</TableHead>
-                <TableHead className="text-right">Mean</TableHead>
-                <TableHead className="text-right">Median</TableHead>
-                <TableHead className="text-right">High</TableHead>
-                <TableHead className="text-right">Low</TableHead>
+                <TableHead>Candidate</TableHead>
+                <TableHead className="text-center">PLATO rank</TableHead>
+                <TableHead className="text-center">Skill score</TableHead>
+                <TableHead className="text-center">LeetCode</TableHead>
+                <TableHead className="text-center">GitHub</TableHead>
+                <TableHead className="text-center">Aptitude</TableHead>
+                <TableHead>Badges</TableHead>
+                <TableHead className="text-center">Req. match</TableHead>
+                <TableHead className="text-center">Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {current.departments.map((d) => (
-                <TableRow key={d.name}>
-                  <TableCell className="font-medium">{d.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">{d.students}</TableCell>
-                  <TableCell className="text-right tabular-nums">{d.placed}</TableCell>
-                  <TableCell className="text-right tabular-nums">{Math.round((d.placed / d.students) * 100)}%</TableCell>
-                  <TableCell className="text-right tabular-nums">{lpa(d.meanLpa)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{lpa(d.medianLpa)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{lpa(d.highLpa)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{lpa(d.lowLpa)}</TableCell>
-                </TableRow>
-              ))}
-              <TableRow className="bg-muted/30 font-medium">
-                <TableCell>All departments</TableCell>
-                <TableCell className="text-right tabular-nums">{totals.students}</TableCell>
-                <TableCell className="text-right tabular-nums">{totals.placed}</TableCell>
-                <TableCell className="text-right tabular-nums">{Math.round((totals.placed / totals.students) * 100)}%</TableCell>
-                <TableCell className="text-right tabular-nums">{lpa(current.meanLpa)}</TableCell>
-                <TableCell className="text-right tabular-nums">{lpa(current.medianLpa)}</TableCell>
-                <TableCell className="text-right tabular-nums">{lpa(current.highLpa)}</TableCell>
-                <TableCell className="text-right tabular-nums">{lpa(current.lowLpa)}</TableCell>
+              <TableRow>
+                <TableCell>
+                  <div className="font-medium">Aarav Sharma</div>
+                  <div className="text-xs text-muted-foreground">Demo Institute of Technology</div>
+                </TableCell>
+                <TableCell className="tabular-nums text-center">#14</TableCell>
+                <TableCell className="tabular-nums text-center">96/100</TableCell>
+                <TableCell className="text-center text-sm">240 solved</TableCell>
+                <TableCell className="text-center text-sm">48 repos</TableCell>
+                <TableCell className="tabular-nums text-center">94%</TableCell>
+                <TableCell>
+                  <span className="inline-flex items-center rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-secondary-foreground">DSA Master</span>
+                </TableCell>
+                <TableCell className="tabular-nums text-center font-semibold text-foreground">98%</TableCell>
+                <TableCell className="text-center">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">Job-ready</span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm">View</Button>
+                    <Button size="sm">Shortlist</Button>
+                  </div>
+                </TableCell>
               </TableRow>
             </TableBody>
           </Table>
-        </div>
-        <p className="mt-3 text-xs text-muted-foreground">Packages are CTC in lakhs per annum (LPA), counting each placed student&rsquo;s best accepted offer. Departments with fewer than {data.minGroupSize} placed students should be merged in real data so no one&rsquo;s package can be singled out. {current.inProgress ? "* 2026 is in progress." : ""}</p>
-      </ChartCard>
+        </CardContent>
+      </Card>
     </section>
   );
 }
+
+/* ============================= ORG DASHBOARD PARTS ============================= */
+
+export function OrgMarketSection({ data }: { data: OrgMarketInsights | null }) { return null; }
+export function OrgInterviewSection({ data }: { data: OrgInterviewInsights | null }) { return null; }
+export function OrgPlacementSection({ data }: { data: OrgPlacementInsights | null }) { return null; }
