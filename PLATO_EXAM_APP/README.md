@@ -12,7 +12,12 @@ npm run dev          # kiosk mode, like production
 npm run dev:windowed # normal window, for UI work
 ```
 
-For a local demo, expand **Try a practice demo**, enter a name and candidate ID and select the **Demo Quiz**.
+Open the installed app and sign in with the same student email and password you use on the website.
+Use **Upcoming** to register, **Ongoing** to enter a registered exam and **Attended** to review exam history.
+The app keeps the session in memory until sign-out or exit. Students who use Google sign-in can still
+launch a registered exam directly from the website.
+
+For a local demo, select **Try a practice demo**, enter a name and candidate ID and select the **Demo Quiz**.
 
 > In development builds, **Ctrl+Alt+Shift+Q** force-quits the app. Packaged builds have no such
 > shortcut. The only way out is the **Exit** button.
@@ -24,8 +29,8 @@ For a local demo, expand **Try a practice demo**, enter a name and candidate ID 
    The web server needs its existing Supabase public settings and server-only SUPABASE_SECRET_KEY.
 2. For local development, run the website on http://localhost:3000. Run `npm run download:local`
    in this directory on Linux x64 to build the development download for the student Events page.
-   Extract it and run `sh register-linux.sh` inside the Plato folder to associate the link with this copy.
-   Keep that folder in place. Launch registered assessments from the website after this one-time setup.
+   Select **Download Plato** and run `sh ~/Downloads/plato-local-linux-x64.sh` once.
+   Open Plato Exam from the applications menu for future exams.
 3. For distribution, export `PLATO_SITE_URL` pointing to the HTTPS website before running a packaging
    command. The app pins requests to this origin. Host the connected packages and configure
    `PLATO_WINDOWS_URL`, `PLATO_LINUX_URL` and/or `PLATO_MAC_URL` on the web server.
@@ -166,21 +171,21 @@ Add an entry to `EXAMS` in `src/renderer/src/data/exams.ts`. The question types 
 
 ## Local desktop downloads
 
-The development website looks for archives in `PLATO_WEB_APP/public/downloads`. Local builds
+The development website looks for installers and Mac apps in `PLATO_WEB_APP/public/downloads`. Local builds
 connect to the website on the same computer at `http://localhost:3000`. The generated archives
 are ignored by Git. Build after changing the desktop app so the download contains your changes.
 
 | System | Build from the desktop directory | First launch |
 | --- | --- | --- |
-| Windows x64 | `npm run download:portable -- win32-x64` | Extract the entire ZIP and run Plato.exe. Keep the folder together. |
+| Windows x64 | `npm run download:windows` | Run the installer once, then open Plato from Start. |
 | macOS 13+ on Apple silicon | `npm run download:portable -- darwin-arm64` | Extract the ZIP and move Plato.app to Applications. |
 | macOS 13+ on Intel | `npm run download:portable -- darwin-x64` | Extract the ZIP and move Plato.app to Applications. |
-| Linux x64 | `npm run download:local` | Extract the archive and run `sh register-linux.sh` inside the Plato directory. |
+| Linux x64 | `npm run download:local` | Run `sh ~/Downloads/plato-local-linux-x64.sh` once. |
 
-Run `npm run download:portable` on Linux to build all three ZIPs together. The script needs Python
+The Events button selects the local Windows installer, Linux installer or matching Mac app. Run `npm run download:portable` on Linux for both Mac apps and an optional portable Windows ZIP. The script needs Python
 3.11+, curl, unzip, and rcodesign on PATH for the Mac targets. It verifies the runtime ZIPs against
 the installed Electron checksums. Set `PLATO_RUNTIME_CACHE` to reuse a local cache.
-Launch the app once to register the website link, then use Exit at the top right.
+Open the app to sign in or to register the website link.
 
 These preview archives lack publisher signatures. macOS builds use ad hoc signing. For distribution,
 build on the target OS with publisher signing and notarize macOS builds. Use the website's

@@ -11,7 +11,11 @@ const listen = (channel: string, cb: (...args: never[]) => void) => {
 
 const api: PlatoApi = {
   onLaunch: (cb) => listen('desktop:launch', cb),
-  openTest: () => ipcRenderer.invoke('desktop:request', 'open'),
+  signIn: (email, password) => ipcRenderer.invoke('desktop:account', 'login', { email, password }),
+  signOut: () => ipcRenderer.invoke('desktop:account', 'logout'),
+  listExams: () => ipcRenderer.invoke('desktop:account', 'list'),
+  registerExam: (id) => ipcRenderer.invoke('desktop:account', 'register', { id }),
+  openTest: (id) => ipcRenderer.invoke('desktop:request', 'open', id),
   beginTest: () => ipcRenderer.invoke('desktop:request', 'start'),
   syncTest: (op, answers) => ipcRenderer.invoke('desktop:request', op, answers),
   getEnvironment: () => ipcRenderer.invoke('plato:env'),

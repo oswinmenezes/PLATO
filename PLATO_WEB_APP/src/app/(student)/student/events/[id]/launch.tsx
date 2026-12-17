@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { launchAction } from "../actions";
@@ -54,11 +53,7 @@ export function Launch({ id, starts, ends }: { id: string; starts: string; ends:
       )}
       {opening && (
         <p role="status" className="max-w-xs text-muted-foreground">
-          Allow your browser to open Plato. If it didn’t open, check the{" "}
-          <Link className="underline" href="/student/events#setup">
-            one-time setup
-          </Link>{" "}
-          and try again.
+          Allow your browser to open Plato, or open the installed app and sign in.
         </p>
       )}
     </div>

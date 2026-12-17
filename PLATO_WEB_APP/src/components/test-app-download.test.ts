@@ -1,30 +1,29 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { TestAppDownload } from "./test-app-download";
+import { installerFor } from "./download-button";
 
-const render = () => renderToStaticMarkup(createElement(TestAppDownload));
-afterEach(() => vi.unstubAllEnvs());
-
-it("shows each published desktop build with its platform label", () => {
-  vi.stubEnv("PLATO_WINDOWS_URL", "/win.exe");
-  vi.stubEnv("PLATO_MAC_URL", "");
-  vi.stubEnv("PLATO_MAC_ARM64_URL", "/apple.dmg");
-  vi.stubEnv("PLATO_MAC_X64_URL", "/intel.dmg");
-  vi.stubEnv("PLATO_LINUX_URL", "/linux.deb");
-  const html = render();
-  for (const url of ["/win.exe", "/apple.dmg", "/intel.dmg", "/linux.deb"]) {
-    expect(html).toContain('href="' + url + '"');
-  }
-  expect(html).toContain("Apple silicon");
-  expect(html).toContain("Intel");
-  expect(html).not.toContain("localhost");
+it("shows a single download action without setup panels", () => {
+  const html = renderToStaticMarkup(createElement(TestAppDownload));
+  expect(html.match(/<button\b/g)).toHaveLength(1);
+  expect(html).toContain("Download Plato");
+  expect(html).not.toContain("<details");
 });
 
-it("uses one universal Mac installer when configured", () => {
-  vi.stubEnv("PLATO_MAC_URL", "/universal.dmg");
-  vi.stubEnv("PLATO_MAC_X64_URL", "/intel.dmg");
-  const html = render();
-  expect(html).toContain('href="/universal.dmg"');
-  expect(html).not.toContain('href="/intel.dmg"');
+const builds = { windows: "/win.exe", linux: "/linux.deb", arm: "/arm.dmg", intel: "/intel.dmg" };
+
+it("selects the installer for the current desktop", () => {
+  expect(installerFor(builds, "Windows NT 10.0")).toBe(builds.windows);
+  expect(installerFor(builds, "X11; Linux x86_64")).toBe(builds.linux);
+  expect(installerFor(builds, "Macintosh", "arm")).toBe(builds.arm);
+  expect(installerFor(builds, "Macintosh", "x86")).toBe(builds.intel);
+  expect(installerFor(builds, "Macintosh")).toBe("choose-mac");
+  expect(installerFor({ ...builds, mac: "/universal.dmg" }, "Macintosh")).toBe("/universal.dmg");
+});
+
+it("never substitutes the wrong installer", () => {
+  expect(installerFor(builds, "Linux; Android")).toBeUndefined();
+  expect(installerFor(builds, "iPhone; like Mac OS X")).toBeUndefined();
+  expect(installerFor({}, "Windows NT")).toBeUndefined();
 });

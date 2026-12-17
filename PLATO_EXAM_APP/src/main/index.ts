@@ -152,6 +152,7 @@ function createWindow() {
     show: false,
     backgroundColor: '#ffffff',
     title: 'Plato',
+    icon: join(__dirname, '../renderer/brand/icon.png'),
     frame: WINDOWED,
     kiosk: !WINDOWED,
     fullscreen: !WINDOWED,

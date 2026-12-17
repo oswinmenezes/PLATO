@@ -14,11 +14,9 @@ export default async function EventsPage() {
   const events = await listEventsForStudent(supabase, viewer.userId);
   return (
     <>
-      <section aria-label="Desktop app" className="w-full rounded-xl border bg-card p-5 sm:p-6">
-        <TestAppDownload />
-      </section>
       <PageHeader
         title="Events"
+        actions={<TestAppDownload />}
         description="Browse contests, mock interviews, drives and talks. Register for an open event or review your bookings."
       />
       <EventsBrowser events={events} now={new Date().toISOString()} tz={viewer.timezone} />

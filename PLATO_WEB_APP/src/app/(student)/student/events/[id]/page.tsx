@@ -165,10 +165,7 @@ function JoinCard({ event, live }: { event: { id:string; starts_at:string; ends_
         event.stay_minutes ? `Submit and leave after ${event.stay_minutes} minutes or at the scheduled end, whichever comes first.` :
         "You can submit and leave whenever you finish."}</p>
       <Launch id={event.id} starts={event.starts_at} ends={event.ends_at}/>
-      <p className="text-muted-foreground">Already installed? Enter test opens this assessment using your website account.</p>
-      <details open={!live}><summary className="cursor-pointer font-medium">First time? Set up Plato</summary>
-        <div className="mt-3"><TestAppDownload /></div>
-      </details>
+      <TestAppDownload />
     </CardContent></Card>;
   } else if (event.kind === "mock_session") {
     body = "Mock interview sessions run here in the web app as live voice interviews.";

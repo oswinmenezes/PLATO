@@ -50,3 +50,5 @@ supabase/.branches
 /test-data/
 /public/downloads/plato-local-linux.tar.gz
 /public/downloads/plato-local-*.zip
+/public/downloads/plato-local-linux-x64.sh
+/public/downloads/plato-local-win32-x64.exe

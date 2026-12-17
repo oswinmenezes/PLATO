@@ -125,9 +125,25 @@ export type DesktopStart = {
   unlock: string
   ends: string
 }
+export type ExamListing = {
+  id: string
+  title: string
+  opens: string
+  ends: string
+  registerBy: string
+  registered: boolean
+  attended: boolean
+}
+export type AccountError = { error: string; expired?: boolean }
+export type Student = { id: string; name: string; timezone: string }
+
 export interface PlatoApi {
+  signIn(email: string, password: string): Promise<Student | AccountError>
+  signOut(): Promise<void>
+  listExams(): Promise<{ exams: ExamListing[]; now: number } | AccountError>
+  registerExam(id: string): Promise<{ ok: true } | AccountError>
   onLaunch(cb: () => void): () => void
-  openTest(): Promise<DesktopInfo | { error: string } | null>
+  openTest(id?: string): Promise<DesktopInfo | AccountError | null>
   beginTest(): Promise<DesktopStart | { error: string }>
   syncTest(op: 'save' | 'submit', answers: Record<string, string>): Promise<{ error?: string; submitted?: boolean }>
 

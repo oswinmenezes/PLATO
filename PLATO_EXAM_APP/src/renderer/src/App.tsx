@@ -6,6 +6,7 @@ import { TopBar } from '@/components/top-bar'
 import { ExitDialog, type ExitContext } from '@/components/exit-dialog'
 import { ProctorProvider, useProctor } from '@/proctor/context'
 import { LoginScreen, type Candidate } from '@/screens/login'
+import { StudentExams } from '@/screens/student-exams'
 import { DashboardScreen } from '@/screens/dashboard'
 import { SystemCheckScreen } from '@/screens/system-check'
 import { IdentityScreen } from '@/screens/identity'
@@ -14,7 +15,7 @@ import { ExamScreen, type Finalize } from '@/screens/exam/exam'
 import { ResultScreen } from '@/screens/result'
 import { LockedScreen, type LockReason } from '@/screens/locked'
 import { DEFAULT_PROCTORING, STANDARD_RULES, type Exam } from '@/data/exams'
-import type { EnvironmentInfo, ExamResult } from '@shared/types'
+import type { EnvironmentInfo, ExamResult, Student } from '@shared/types'
 
 type Stage = 'login' | 'dashboard' | 'system' | 'identity' | 'rules' | 'exam' | 'done' | 'locked'
 
@@ -127,10 +128,10 @@ function SecureFlow({
   return (
     <div className="flex h-full flex-col">
       <TopBar title={exam.title} subtitle={`${candidate.name} · ${candidate.id}`} onExit={onExit}>
-        {stage !== 'done' && !exam.remote && (
+        {stage !== 'done' && (!exam.remote || stage === 'rules') && (
           <Button variant="ghost" onClick={onBack}>
             <ArrowLeft />
-            Back to assessments
+            Back
           </Button>
         )}
       </TopBar>
@@ -184,6 +185,14 @@ function SecureFlow({
 export default function App() {
   const [env, setEnv] = useState<EnvironmentInfo | null>(null)
   const [stage, setStage] = useState<Stage>('login')
+  const [student, setStudent] = useState<Student | null>(null)
+  const signOut = useCallback(() => {
+    void window.plato.signOut()
+    setStudent(null)
+    setCandidate(null)
+    setLaunchError('')
+    setStage('login')
+  }, [])
   const [candidate, setCandidate] = useState<Candidate | null>(null)
   const [exam, setExam] = useState<Exam | null>(null)
   const [lock, setLock] = useState<LockReason | null>(null)
@@ -202,19 +211,24 @@ export default function App() {
   const [checkingLaunch, setCheckingLaunch] = useState(true)
   const [launchError, setLaunchError] = useState('')
   const checking = useRef(false)
-  const openTest = useCallback(async () => {
+  const openTest = useCallback(async (id?: string) => {
     if (!['login', 'dashboard', 'done', 'locked'].includes(stageRef.current)) return
     if (checking.current) return
     checking.current = true
     setCheckingLaunch(true)
     setLaunchError('')
     const info = await window.plato
-      .openTest()
+      .openTest(id)
       .catch(() => ({ error: 'Could not open this test. Return to your event and try again.' }))
     checking.current = false
     setCheckingLaunch(false)
     if (!info) return
     if ('error' in info) {
+      if (student && !('expired' in info && info.expired)) {
+        toast.error(info.error)
+        return
+      }
+      signOut()
       setLaunchError(info.error)
       setStage('login')
       return
@@ -227,6 +241,10 @@ export default function App() {
         : info.stay
           ? `You may submit and leave after ${info.stay} minutes or at the scheduled end, whichever comes first.`
           : 'You may submit and leave whenever you finish.'
+    if (student && student.id !== info.candidate.id) {
+      toast.error('This link belongs to a different student. Sign out before switching accounts.')
+      return
+    }
     setCandidate(info.candidate)
     setResult(null)
     setExitOpen(false)
@@ -250,7 +268,7 @@ export default function App() {
       proctoring: DEFAULT_PROCTORING
     })
     setStage('rules')
-  }, [])
+  }, [student, signOut])
   useEffect(() => {
     const launch = () => void openTest()
     const off = window.plato.onLaunch(launch)
@@ -311,14 +329,11 @@ export default function App() {
   }
 
   const toDashboard = () => {
-    if (exam?.remote) {
-      void window.plato.quit()
-      return
-    }
+    if (exam?.remote && !student) setCandidate(null)
     setExam(null)
     setLock(null)
     setResult(null)
-    setStage('dashboard')
+    setStage(exam?.remote && !student ? 'login' : 'dashboard')
   }
 
   let body: React.ReactNode
@@ -329,9 +344,12 @@ export default function App() {
         <div className="min-h-0 flex-1">
           <LoginScreen
             launchError={launchError}
-            onClose={openExit}
-            initial={candidate}
             onContinue={(c) => {
+              setStudent(c)
+              setCandidate(c)
+              setStage('dashboard')
+            }}
+            onDemo={(c) => {
               setCandidate(c)
               setStage('dashboard')
             }}
@@ -342,8 +360,11 @@ export default function App() {
   } else if (stage === 'dashboard' || !exam) {
     body = (
       <div className="flex h-full flex-col">
-        <TopBar title="Assessments" subtitle={`${candidate.name} · ${candidate.id}`} onExit={openExit} />
+        <TopBar title={student ? 'Student dashboard' : 'Practice demo'} onExit={openExit} />
         <div className="min-h-0 flex-1">
+          {student ? (
+            <StudentExams student={student} onLaunch={openTest} onSignOut={signOut} />
+          ) : (
           <DashboardScreen
             candidate={candidate}
             onStart={(e) => {
@@ -359,11 +380,9 @@ export default function App() {
                   : { kind: 'record', record: eligibility.record }
               )
             }}
-            onSignOut={() => {
-              setCandidate(null)
-              setStage('login')
-            }}
+            onSignOut={signOut}
           />
+          )}
         </div>
       </div>
     )

@@ -63,6 +63,8 @@ def configure_mac(bundle, asar):
         executable.rename(executable.with_name(name))
         identifier = config["appId"]
         if app == bundle:
+            shutil.copyfile(config["mac"]["icon"], contents / "Resources/Plato.icns")
+            data["CFBundleIconFile"] = "Plato.icns"
             data.update(config["mac"]["extendInfo"])
             data["LSApplicationCategoryType"] = config["mac"]["category"]
             data["CFBundleURLTypes"] = [dict(CFBundleURLName=p["name"], CFBundleURLSchemes=p["schemes"],
@@ -120,4 +122,5 @@ with tempfile.TemporaryDirectory(dir="release") as work:
             configure_mac(runtime / "Electron.app", asar)
         else:
             (runtime / "electron.exe").rename(runtime / "Plato.exe")
+            subprocess.run(["node", "scripts/windows-icon.cjs", runtime / "Plato.exe", pkg["build"]["win"]["icon"]], check=True)
         archive(folder, target)

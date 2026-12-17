@@ -53,7 +53,7 @@ export function ResultScreen({
           </div>
           <Button size="lg" onClick={onClose}>
             <LayoutGrid />
-            {remote ? 'Close Plato' : 'Back to assessments'}
+            Continue
           </Button>
         </div>
 

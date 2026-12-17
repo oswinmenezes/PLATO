@@ -55,6 +55,16 @@
   --color-ring: var(--ring);
 }
 
+/* Both supplied JPEGs have black backgrounds. The white artwork defines the silhouette. */
+.plato-mark {
+  background: url("/brand/light_theme.jpeg") center / contain no-repeat;
+  mask: url("/brand/dark_theme.jpeg") center / contain no-repeat luminance;
+}
+
+.plato-mark-inverted {
+  background-image: url("/brand/dark_theme.jpeg");
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
