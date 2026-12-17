@@ -1,0 +1,28 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { PlatoApi } from '@shared/types'
+
+const listen = (channel: string, cb: (...args: never[]) => void) => {
+  const handler = (_e: Electron.IpcRendererEvent, ...args: unknown[]) => (cb as (...a: unknown[]) => void)(...args)
+  ipcRenderer.on(channel, handler)
+  return () => {
+    ipcRenderer.removeListener(channel, handler)
+  }
+}
+
+const api: PlatoApi = {
+  getEnvironment: () => ipcRenderer.invoke('plato:env'),
+  checkEligibility: (examId, candidateId) => ipcRenderer.invoke('plato:eligibility', examId, candidateId),
+  getLockedFaces: (examId) => ipcRenderer.invoke('plato:locked-faces', examId),
+  startSession: (record) => ipcRenderer.invoke('plato:session-start', record),
+  endSession: (payload) => ipcRenderer.invoke('plato:session-end', payload),
+  quit: () => ipcRenderer.invoke('plato:quit'),
+  getDevices: () => ipcRenderer.invoke('plato:devices'),
+  isFullScreen: () => ipcRenderer.invoke('plato:is-fullscreen'),
+  onFocusLost: (cb) => listen('plato:focus-lost', cb),
+  onDisplaysChanged: (cb) => listen('plato:displays-changed', cb),
+  onShortcutBlocked: (cb) => listen('plato:shortcut-blocked', cb),
+  onDevicesChanged: (cb) => listen('plato:devices-changed', cb),
+  onFullScreenChanged: (cb) => listen('plato:fullscreen-changed', cb)
+}
+
+contextBridge.exposeInMainWorld('plato', api)
