@@ -4,20 +4,16 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { assertAccess } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import {
-  getProfileCard,
-  setFollow,
-  setLeaderboardVisibility,
-  type ProfileCard,
-} from "@/modules/gamification/service";
+import { setFollow, setLeaderboardVisibility } from "@/modules/gamification/service";
+import { portfolio } from "@/modules/gamification/discovery";
 
 const asStudent = () => assertAccess({ accountTypes: ["student"] });
 
-export async function profileCardAction(userId: string): Promise<ProfileCard | null> {
-  await asStudent();
+export async function profileCardAction(userId: string) {
+  const viewer = await assertAccess({ approved: true });
   const id = z.guid().safeParse(userId);
   if (!id.success) return null;
-  return getProfileCard(await createClient(), id.data);
+  return portfolio(await createClient(), viewer, id.data);
 }
 
 export async function followAction(userId: string, follow: boolean): Promise<boolean> {
@@ -39,7 +35,9 @@ export async function leaderboardVisibilityAction(show: boolean): Promise<boolea
 export async function recruitmentVisibilityAction(show: boolean) {
   await asStudent();
   if (typeof show !== "boolean") return false;
-  const { data, error } = await (await createClient()).rpc("recruitment_visibility", { p_visible: show });
+  const { data, error } = await (
+    await createClient()
+  ).rpc("recruitment_visibility", { p_visible: show });
   if (!error) refresh();
   return !error && data === show;
 }

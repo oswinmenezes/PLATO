@@ -1865,6 +1865,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      discover_students: { Args: { p_query?: string; p_user?: string; p_offset?: number }; Returns: Json }
       company_talent: { Args: { p_company: string }; Returns: Json }
       save_industry_targets: { Args: { p_company: string; p_targets: Json }; Returns: undefined }
       save_talent: { Args: { p_company: string; p_student: string; p_save: boolean }; Returns: undefined }

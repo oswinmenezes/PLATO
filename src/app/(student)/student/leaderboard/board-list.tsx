@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { METRIC_UNITS, isCodingMetric, type Metric } from "@/modules/gamification/metrics";
 import type { BoardRow } from "@/modules/gamification/service";
-import { initials, ProfileCardDialog } from "./profile-card-dialog";
+import { initials, ProfileCardDialog } from "@/components/student-profile-dialog";
 
 const METRIC_ICON: Record<Metric, LucideIcon> = {
   xp: StarIcon,

@@ -21,12 +21,32 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import type { CodingProfile, GitHubProject, GitHubStats, LeetCodeStats, Platform } from "@/modules/student/coding-profiles";
+import type {
+  CodingProfile,
+  GitHubProject,
+  GitHubStats,
+  LeetCodeStats,
+  Platform,
+} from "@/modules/student/coding-profiles";
 import type { ProjectCategory } from "@/modules/student/coding-stats";
 import type { FormState } from "@/lib/forms";
-import { refreshHandleAction, removeHandleAction, saveHandleAction, verifyHandleAction } from "./coding-actions";
+import {
+  refreshHandleAction,
+  removeHandleAction,
+  saveHandleAction,
+  verifyHandleAction,
+} from "./coding-actions";
 
-const SITES: Record<Platform, { name: string; profileUrl: (h: string) => string; bioWhere: string; bioUrl: string; placeholder: string }> = {
+const SITES: Record<
+  Platform,
+  {
+    name: string;
+    profileUrl: (h: string) => string;
+    bioWhere: string;
+    bioUrl: string;
+    placeholder: string;
+  }
+> = {
   leetcode: {
     name: "LeetCode",
     profileUrl: (h) => `https://leetcode.com/u/${h}/`,
@@ -60,38 +80,57 @@ export function CodingProfiles({
   profiles,
   tz,
   belowLeetcode,
+  preview = false,
 }: {
   profiles: CodingProfile[];
   tz: string;
   /** Extra card rendered under LeetCode so the two columns stay balanced. */
   belowLeetcode?: ReactNode;
+  preview?: boolean;
 }) {
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-      <div className="flex h-full min-w-0 flex-col gap-4">
+    <div className="@container min-w-0">
+      <div className="grid min-w-0 gap-5 @min-[960px]:grid-cols-2">
+        <div className="flex h-full min-w-0 flex-col gap-4">
+          <PlatformPanel
+            preview={preview}
+            platform="leetcode"
+            profile={profiles.find((x) => x.platform === "leetcode") ?? null}
+            tz={tz}
+          />
+          {belowLeetcode && <div className="flex min-h-0 flex-1 flex-col gap-4">{belowLeetcode}</div>}
+        </div>
         <PlatformPanel
-          platform="leetcode"
-          profile={profiles.find((x) => x.platform === "leetcode") ?? null}
+          preview={preview}
+          platform="github"
+          profile={profiles.find((x) => x.platform === "github") ?? null}
           tz={tz}
         />
-        {belowLeetcode && <div className="flex min-h-0 flex-1 flex-col gap-4">{belowLeetcode}</div>}
       </div>
-      <PlatformPanel
-        platform="github"
-        profile={profiles.find((x) => x.platform === "github") ?? null}
-        tz={tz}
-      />
     </div>
   );
 }
 
-function PlatformPanel({ platform, profile, tz }: { platform: Platform; profile: CodingProfile | null; tz: string }) {
+function PlatformPanel({
+  platform,
+  profile,
+  tz,
+  preview,
+}: {
+  preview: boolean;
+  platform: Platform;
+  profile: CodingProfile | null;
+  tz: string;
+}) {
   const site = SITES[platform];
   const [editing, setEditing] = useState(false);
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-lg border p-4" aria-label={site.name}>
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 font-medium">
+    <section
+      className="@container flex min-w-0 flex-col gap-5 rounded-xl border p-4 @min-[420px]:p-5"
+      aria-label={site.name}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-semibold">
           {site.name}
           {profile?.verifiedAt ? (
             <PlainIconBadge label={`${site.name} account verified`}>
@@ -101,22 +140,32 @@ function PlatformPanel({ platform, profile, tz }: { platform: Platform; profile:
             <UnverifiedBadge label="Not verified yet" />
           ) : null}
         </h3>
-        {profile && (
-          <a
-            href={site.profileUrl(profile.handle)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:underline"
-          >
-            {profile.handle}
-            <ExternalLinkIcon className="size-3.5" />
-          </a>
+        {preview && profile ? (
+          <span className="text-sm text-muted-foreground">@{profile.handle}</span>
+        ) : (
+          profile && (
+            <a
+              href={site.profileUrl(profile.handle)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-w-0 items-center gap-1 break-all text-sm text-muted-foreground underline-offset-4 hover:underline"
+            >
+              {profile.handle}
+              <ExternalLinkIcon className="size-3.5" />
+            </a>
+          )
         )}
       </div>
-      {!profile || editing ? (
-        <HandleForm platform={platform} initial={profile?.handle ?? ""} onSaved={() => setEditing(false)} />
+      {preview && !profile?.verifiedAt ? (
+        <p>No sample data available.</p>
+      ) : !profile || editing ? (
+        <HandleForm
+          platform={platform}
+          initial={profile?.handle ?? ""}
+          onSaved={() => setEditing(false)}
+        />
       ) : profile.verifiedAt ? (
-        <Verified profile={profile} tz={tz} />
+        <Verified profile={profile} tz={tz} preview={preview} />
       ) : (
         <VerifySteps profile={profile} onChange={() => setEditing(true)} />
       )}
@@ -124,7 +173,15 @@ function PlatformPanel({ platform, profile, tz }: { platform: Platform; profile:
   );
 }
 
-function HandleForm({ platform, initial, onSaved }: { platform: Platform; initial: string; onSaved: () => void }) {
+function HandleForm({
+  platform,
+  initial,
+  onSaved,
+}: {
+  platform: Platform;
+  initial: string;
+  onSaved: () => void;
+}) {
   const [value, setValue] = useState(initial);
   const [error, setError] = useState<string | undefined>();
   const { pending, run } = useAction();
@@ -174,7 +231,9 @@ function VerifySteps({ profile, onChange }: { profile: CodingProfile; onChange: 
   const { pending, run } = useAction();
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="text-muted-foreground">Prove this account is yours. Your stats show here once it&apos;s verified.</p>
+      <p className="text-muted-foreground">
+        Prove this account is yours. Your stats show here once it&apos;s verified.
+      </p>
       <ol className="flex flex-col gap-3">
         <li className="flex flex-col gap-2">
           <span>1. Copy your Plato code</span>
@@ -196,7 +255,12 @@ function VerifySteps({ profile, onChange }: { profile: CodingProfile; onChange: 
         </li>
         <li>
           2. Paste it anywhere in{" "}
-          <a href={site.bioUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-4">
+          <a
+            href={site.bioUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium underline underline-offset-4"
+          >
             {site.bioWhere}
           </a>{" "}
           and save.
@@ -211,7 +275,11 @@ function VerifySteps({ profile, onChange }: { profile: CodingProfile; onChange: 
         <Button variant="outline" onClick={onChange} disabled={pending}>
           Change username
         </Button>
-        <Button variant="ghost" disabled={pending} onClick={() => run(() => removeHandleAction(profile.platform))}>
+        <Button
+          variant="ghost"
+          disabled={pending}
+          onClick={() => run(() => removeHandleAction(profile.platform))}
+        >
           <Trash2Icon />
           Remove
         </Button>
@@ -229,14 +297,16 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Verified({ profile, tz }: { profile: CodingProfile; tz: string }) {
+function Verified({ profile, tz, preview }: { preview: boolean; profile: CodingProfile; tz: string }) {
   const { pending, run } = useAction();
   const s = profile.stats;
   const updated = profile.fetchedAt
-    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(new Date(profile.fetchedAt))
+    ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: tz }).format(
+        new Date(profile.fetchedAt),
+      )
     : null;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-5">
       {profile.platform === "leetcode" && s && "solved" in s ? (
         <LeetCodeView s={s} fetchedAt={profile.fetchedAt} />
       ) : s && "repos" in s ? (
@@ -244,33 +314,50 @@ function Verified({ profile, tz }: { profile: CodingProfile; tz: string }) {
       ) : (
         <p className="text-sm text-muted-foreground">No stats yet. Refresh to load them.</p>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => refreshHandleAction(profile.platform))}>
-          {pending ? <Spinner /> : <RefreshCwIcon />}
-          Refresh
-        </Button>
-        <Button size="sm" variant="ghost" disabled={pending} onClick={() => run(() => removeHandleAction(profile.platform))}>
-          <Trash2Icon />
-          Remove
-        </Button>
-        {updated && <span className="text-xs text-muted-foreground">Updated {updated}</span>}
-      </div>
+      {!preview && (
+        <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={pending}
+            onClick={() => run(() => refreshHandleAction(profile.platform))}
+          >
+            {pending ? <Spinner /> : <RefreshCwIcon />}
+            Refresh
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={pending}
+            onClick={() => run(() => removeHandleAction(profile.platform))}
+          >
+            <Trash2Icon />
+            Remove
+          </Button>
+          {updated && <span className="text-xs text-muted-foreground">Updated {updated}</span>}
+        </div>
+      )}
     </div>
   );
 }
 
 const DIFFS = [
-  { key: "easy", label: "Easy", color: "var(--easy)", text: "text-easy" },
-  { key: "medium", label: "Med.", color: "var(--medium)", text: "text-medium" },
-  { key: "hard", label: "Hard", color: "var(--hard)", text: "text-hard" },
+  { key: "easy", label: "Easy", color: "#82B7F9" },
+  { key: "medium", label: "Medium", color: "#B297F6" },
+  { key: "hard", label: "Hard", color: "#FFBF89" },
 ] as const;
 
 /** LeetCode-style ring: one arc per difficulty (sized by LeetCode's question totals), filled by what you solved. */
 function DifficultyRing({ s }: { s: LeetCodeStats }) {
-  const totals = s.totals ?? { all: s.solved.all, easy: s.solved.easy, medium: s.solved.medium, hard: s.solved.hard };
+  const totals = s.totals ?? {
+    all: s.solved.all,
+    easy: s.solved.easy,
+    medium: s.solved.medium,
+    hard: s.solved.hard,
+  };
   const R = 52;
   const C = 2 * Math.PI * R;
-  const GAP = 6;
+  const GAP = 10;
   const shares = DIFFS.map((d) => (totals.all ? totals[d.key] / totals.all : 1 / 3));
   const arcs = DIFFS.map((d, i) => {
     const start = shares.slice(0, i).reduce((a, b) => a + b, 0) * C;
@@ -279,35 +366,62 @@ function DifficultyRing({ s }: { s: LeetCodeStats }) {
     return { ...d, start, len, filled };
   });
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-      <div className="relative size-36 shrink-0">
+    <div className="flex flex-col items-center gap-5 @min-[360px]:flex-row @min-[440px]:gap-8">
+      <div className="relative size-36 shrink-0 @min-[420px]:size-40">
         <svg viewBox="0 0 128 128" className="size-full -rotate-90" aria-hidden>
           {arcs.map((a) => (
             <g key={a.key}>
-              <circle cx="64" cy="64" r={R} fill="none" style={{ stroke: a.color, strokeOpacity: 0.18 }} strokeWidth="7" strokeLinecap="round"
-                strokeDasharray={`${a.len} ${C - a.len}`} strokeDashoffset={-a.start} />
+              <circle
+                cx="64"
+                cy="64"
+                r={R}
+                fill="none"
+                style={{ stroke: a.color, strokeOpacity: 0.18 }}
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeDasharray={`${a.len} ${C - a.len}`}
+                strokeDashoffset={-a.start}
+              />
               {a.filled > 0 && (
-                <circle cx="64" cy="64" r={R} fill="none" style={{ stroke: a.color }} strokeWidth="7" strokeLinecap="round"
-                  strokeDasharray={`${a.filled} ${C - a.filled}`} strokeDashoffset={-a.start} />
+                <circle
+                  cx="64"
+                  cy="64"
+                  r={R}
+                  fill="none"
+                  style={{ stroke: a.color }}
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={`${a.filled} ${C - a.filled}`}
+                  strokeDashoffset={-a.start}
+                />
               )}
             </g>
           ))}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-2xl font-semibold tabular-nums">
-            {s.solved.all}
-            {s.totals && <span className="text-sm font-normal text-muted-foreground">/{s.totals.all}</span>}
+          <span className="text-3xl font-semibold tracking-tight tabular-nums">
+            {s.solved.all.toLocaleString("en-IN")}
           </span>
-          <span className="text-xs text-muted-foreground">Solved</span>
+          <span className="text-xs text-muted-foreground">
+            {s.totals?.all ? `of ${s.totals.all.toLocaleString("en-IN")} solved` : "Solved"}
+          </span>
         </div>
       </div>
-      <ul className="grid w-full grid-cols-3 gap-2 sm:flex sm:flex-col" aria-label="Solved by difficulty">
+      <ul className="w-full min-w-0 divide-y" aria-label="Solved by difficulty">
         {DIFFS.map((d) => (
-          <li key={d.key} className="flex flex-col items-center rounded-md bg-muted px-3 py-1.5 sm:flex-row sm:justify-between sm:gap-6">
-            <span className={cn("text-xs font-medium", d.text)}>{d.label}</span>
-            <span className="text-sm font-semibold tabular-nums">
-              {s.solved[d.key]}
-              {s.totals && <span className="font-normal text-muted-foreground">/{s.totals[d.key]}</span>}
+          <li key={d.key} className="flex items-center justify-between gap-3 py-3 text-sm">
+            <span className="flex items-center gap-2">
+              <span aria-hidden className="size-2.5 rounded-full" style={{ background: d.color }} />
+              {d.label}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {s.solved[d.key].toLocaleString("en-IN")}
+              {!!s.totals?.[d.key] && (
+                <span className="text-xs font-normal text-muted-foreground">
+                  {" "}
+                  / {s.totals[d.key].toLocaleString("en-IN")}
+                </span>
+              )}
             </span>
           </li>
         ))}
@@ -317,27 +431,39 @@ function DifficultyRing({ s }: { s: LeetCodeStats }) {
 }
 
 function LeetCodeView({ s, fetchedAt }: { s: LeetCodeStats; fetchedAt: string | null }) {
+  const hasCalendar = s.calendar && Object.keys(s.calendar).length > 0;
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="grid gap-4 md:grid-cols-[auto_1fr] md:items-center">
-        <DifficultyRing s={s} />
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-1 lg:grid-cols-2">
-          <Stat label="Contest rating" value={s.contest ? `${s.contest.rating} (${s.contest.attended} contests)` : "No contests"} />
-          <Stat label="Global ranking" value={s.ranking ? s.ranking.toLocaleString("en-IN") : "–"} />
-          {s.streak !== undefined && <Stat label="Current streak" value={`${s.streak} day${s.streak === 1 ? "" : "s"}`} />}
-          {s.activeDays !== undefined && <Stat label="Active days (year)" value={s.activeDays} />}
-        </div>
-      </div>
-      {s.calendar && Object.keys(s.calendar).length > 0 ? (
-        <ActivityHeatmap
-          calendar={s.calendar}
-          end={fetchedAt ?? Object.keys(s.calendar).sort().at(-1)!}
-          unit="submission"
-          summary={{ activeDays: s.activeDays ?? Object.keys(s.calendar).length }}
-        />
-      ) : (
-        <p className="text-xs text-muted-foreground">Refresh to load your submission heatmap.</p>
-      )}
+    <div className="flex min-w-0 flex-col gap-6">
+      <DifficultyRing s={s} />
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-y py-5 tabular-nums @min-[550px]:grid-cols-4">
+        {[
+          ["Contest rating", s.contest?.rating?.toLocaleString("en-IN") ?? "—"],
+          ["Contests attended", s.contest?.attended ?? 0],
+          ["Global rank", s.ranking ? "#" + s.ranking.toLocaleString("en-IN") : "—"],
+          [
+            "Current streak",
+            s.streak === undefined ? "—" : s.streak + " " + (s.streak === 1 ? "day" : "days"),
+          ],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-lg font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section className="min-w-0 space-y-3">
+        <h4 className="text-sm font-medium">Submission activity</h4>
+        {s.calendar && (hasCalendar || fetchedAt) ? (
+          <ActivityHeatmap
+            calendar={s.calendar}
+            end={fetchedAt ?? Object.keys(s.calendar).sort().at(-1)!}
+            unit="submission"
+            summary={{ activeDays: s.activeDays }}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">Refresh to load your submission heatmap.</p>
+        )}
+      </section>
     </div>
   );
 }
@@ -386,16 +512,7 @@ function GitHubView({ s, fetchedAt }: { s: GitHubStats; fetchedAt: string | null
       </div>
 
       <section className="flex min-w-0 flex-col gap-2">
-        <SectionTitle
-          icon={Layers3Icon}
-          aside={
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {(s.contributions ?? days).toLocaleString("en-IN")} contributions
-            </span>
-          }
-        >
-          Contribution activity
-        </SectionTitle>
+        <SectionTitle icon={Layers3Icon}>Contribution activity</SectionTitle>
         {s.calendar && days > 0 && end ? (
           <ActivityHeatmap
             calendar={s.calendar}
@@ -415,7 +532,10 @@ function GitHubView({ s, fetchedAt }: { s: GitHubStats; fetchedAt: string | null
           <SectionTitle icon={Code2Icon}>Top languages</SectionTitle>
           <ul className="flex flex-wrap gap-2">
             {s.languages.map((l) => (
-              <li key={l.name} className="flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs">
+              <li
+                key={l.name}
+                className="flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs"
+              >
                 <span className="font-medium">{l.name}</span>
                 <span className="text-muted-foreground tabular-nums">
                   {l.repos} {l.repos === 1 ? "repo" : "repos"}
@@ -434,7 +554,10 @@ function GitHubView({ s, fetchedAt }: { s: GitHubStats; fetchedAt: string | null
 
       {s.projects && s.projects.length > 0 && (
         <section className="flex flex-col gap-2">
-          <SectionTitle icon={FolderGit2Icon} aside={<span className="text-xs text-muted-foreground">{s.projects.length} projects</span>}>
+          <SectionTitle
+            icon={FolderGit2Icon}
+            aside={<span className="text-xs text-muted-foreground">{s.projects.length} projects</span>}
+          >
             Projects
           </SectionTitle>
           <ul className="flex max-h-80 flex-col divide-y overflow-y-auto overscroll-contain rounded-md border pr-1">
@@ -452,19 +575,26 @@ function ProjectRow({ project: p }: { project: GitHubProject }) {
   return (
     <li>
       <a
-        href={p.url}
+        href={p.url || undefined}
         target="_blank"
         rel="noopener noreferrer"
-        className="flex flex-col gap-1.5 p-3 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-3"
+        className="flex flex-col gap-1.5 p-3 transition-colors [&[href]]:hover:bg-muted/40 @min-[440px]:flex-row @min-[440px]:items-center @min-[440px]:gap-3"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="truncate font-medium">{p.name}</span>
-            <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", CATEGORY_STYLE[p.category])}>
+            <span
+              className={cn(
+                "rounded-full px-2 py-0.5 text-[11px] font-medium",
+                CATEGORY_STYLE[p.category],
+              )}
+            >
               {p.category}
             </span>
           </span>
-          {p.description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{p.description}</span>}
+          {p.description && (
+            <span className="mt-0.5 block truncate text-xs text-muted-foreground">{p.description}</span>
+          )}
         </span>
         <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
           {p.language && <span>{p.language}</span>}
@@ -474,7 +604,7 @@ function ProjectRow({ project: p }: { project: GitHubProject }) {
               {p.stars.toLocaleString("en-IN")}
             </span>
           )}
-          <ExternalLinkIcon className="size-3.5" />
+          {p.url && <ExternalLinkIcon className="size-3.5" />}
         </span>
       </a>
     </li>

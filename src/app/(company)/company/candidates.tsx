@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { fmt, roles, skills, stages, type Candidate } from "./talent";
+import { ProfileCardDialog } from "@/components/student-profile-dialog";
 import { saveTalent } from "./talent-actions";
 
 export const PreviewSave = createContext<((id: string, saved: boolean) => void) | null>(null);
@@ -61,6 +62,7 @@ function Badges({ s }: { s: Candidate }) {
 }
 function Profile({ s }: { s: Candidate }) {
   const preview = useContext(PreviewSave);
+  const [open, setOpen] = useState(false);
   const metrics = [
     ["PLATO rank", s.rank ? "#" + fmt(s.rank) : "—"],
     ["Skill score", fmt(s.score, "%")],
@@ -71,6 +73,48 @@ function Profile({ s }: { s: Candidate }) {
     ["Mock score", fmt(s.mock)],
     ...skills.map((name, i) => [name, fmt(s.skills[i], "%")]),
   ];
+  const details = (
+    <div className="grid gap-3">
+      {" "}
+      <dl className="grid gap-2 text-sm">
+        {metrics.map(([k, v]) => (
+          <div className="flex justify-between border-b pb-1" key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className="text-sm font-medium">Verified skill badges</h3>
+      <Badges s={s} />
+    </div>
+  );
+  if (!preview)
+    return (
+      <>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+          View profile
+        </Button>
+        <ProfileCardDialog userId={open ? s.id : null} onClose={() => setOpen(false)}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {[
+                s.college,
+                roles.find(([id]) => id === s.role)?.[1],
+                stages[s.stage],
+                s.match === null ? null : fmt(s.match, "%") + " match",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+            <Save s={s} />
+          </div>
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">Recruitment scores</summary>
+            {details}
+          </details>
+        </ProfileCardDialog>
+      </>
+    );
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -82,7 +126,7 @@ function Profile({ s }: { s: Candidate }) {
         <DialogHeader>
           <DialogTitle>
             {s.name}
-            {preview && " · Sample profile"}
+            {" · Sample profile"}
           </DialogTitle>
           <DialogDescription>
             {[s.college, roles.find(([id]) => id === s.role)?.[1], stages[s.stage]]
@@ -90,16 +134,7 @@ function Profile({ s }: { s: Candidate }) {
               .join(" · ")}
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid gap-2 text-sm">
-          {metrics.map(([k, v]) => (
-            <div className="flex justify-between border-b pb-1" key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <h3 className="text-sm font-medium">Verified skill badges</h3>
-        <Badges s={s} />
+        {details}
         <Save s={s} />
       </DialogContent>
     </Dialog>

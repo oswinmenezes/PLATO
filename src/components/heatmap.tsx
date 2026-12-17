@@ -42,7 +42,7 @@ export function ActivityHeatmap({
         </p>
       </div>
       {/* rtl scroller starts at the right edge, so the latest months show first on small screens */}
-      <div className="overflow-x-auto pb-1 [direction:rtl] xl:[direction:ltr]">
+      <div className="overflow-x-auto pb-1 [direction:rtl] text-left">
         <div className="inline-flex flex-col gap-1 [direction:ltr]">
           <div className="relative ml-7 h-3 text-[10px] text-muted-foreground" style={{ width: h.weeks.length * 13 }}>
             {h.months.map((m) => (

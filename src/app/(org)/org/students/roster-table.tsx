@@ -1,5 +1,7 @@
 "use client";
 
+import { ProfileCardDialog } from "@/components/student-profile-dialog";
+
 import {
   CopyIcon,
   GraduationCapIcon,
@@ -87,6 +89,7 @@ function StateBadge({ r }: { r: RosterEntry }) {
 }
 
 export function RosterTable({ entries, isRegistrar, tz }: { entries: RosterEntry[]; isRegistrar: boolean; tz: string }) {
+  const [profileId,setProfileId] = useState<string|null>(null);
   const [view, setView] = useState<View>("all");
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<RosterEntry | null>(null);
@@ -137,6 +140,7 @@ export function RosterTable({ entries, isRegistrar, tz }: { entries: RosterEntry
 
   return (
     <div className="flex flex-col gap-4">
+      <ProfileCardDialog userId={profileId} onClose={() => setProfileId(null)} />
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
         <Tabs value={view} onValueChange={(v) => setView(v as View)}>
           <TabsList className="w-full sm:w-fit">
@@ -171,7 +175,11 @@ export function RosterTable({ entries, isRegistrar, tz }: { entries: RosterEntry
               <TableRow key={r.id}>
                 <TableCell><StateBadge r={r} /></TableCell>
                 <TableCell>
-                  <span className="block font-medium">{r.legalName}</span>
+                  {r.userId ? (
+                    <button type="button" onClick={() => setProfileId(r.userId)} className="block text-left font-medium underline-offset-4 hover:underline" aria-label={`View profile of ${r.legalName}`}>
+                      {r.legalName}
+                    </button>
+                  ) : <span className="block font-medium">{r.legalName}</span>}
                   <span className="block text-xs text-muted-foreground">{r.email ?? "No email"}</span>
                 </TableCell>
                 <TableCell className="font-mono text-xs">{r.usn}</TableCell>

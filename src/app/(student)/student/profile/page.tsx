@@ -55,10 +55,14 @@ export default async function ProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Coding activity</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Coding activity</CardTitle>
+            <Button variant="outline" size="sm" asChild>
+              <Link href="/profile-preview?view=connected">Preview connected accounts</Link>
+            </Button>
+          </div>
           <CardDescription>
-            Link LeetCode and GitHub. We check the account is yours with a code in your bio, then show your stats, activity
-            heatmap, languages and projects. Verified profiles can later count as evidence for Plato recommendations.
+            Verify each account with a code in your bio to sync coding activity, stats and projects.
           </CardDescription>
         </CardHeader>
         <CardContent>

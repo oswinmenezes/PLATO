@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar, DashboardBrand } from "@/components/app-sidebar";
 import { NavUser } from "@/components/nav-user";
 import { NotificationBell } from "@/components/notification-bell";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -10,27 +10,27 @@ import { createClient } from "@/lib/supabase/server";
 import type { Viewer } from "@/modules/identity/types";
 import { getInbox } from "@/modules/notifications/service";
 
-/**
- * Every dashboard: collapsible sidebar (sheet on mobile) + slim header with
- * the sidebar trigger, notifications and profile menu. No top navbar.
- */
+/** The full-width header stays above the collapsible desktop sidebar. */
 export async function DashboardShell({ viewer, children }: { viewer: Viewer; children: ReactNode }) {
   const inbox = await getInbox(await createClient(), viewer.userId, 8);
   return (
-    <SidebarProvider>
-      <AppSidebar accountType={viewer.accountType} />
-      <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-xl sm:px-6">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-vertical:h-5 data-vertical:self-auto" />
-          <div className="ml-auto flex items-center gap-1.5">
-            <NotificationBell items={inbox.items} unread={inbox.unread} now={inboxNow()} />
-            <ThemeToggle />
-            <NavUser name={viewer.displayName ?? viewer.email ?? "Account"} email={viewer.email} />
-          </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-8 p-5 sm:p-8">{children}</div>
-      </SidebarInset>
+    <SidebarProvider className="flex-col">
+      <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center gap-1 border-b bg-background/80 px-2 sm:gap-2 backdrop-blur-xl sm:px-8">
+        <SidebarTrigger className="-ml-1" />
+        <Separator orientation="vertical" className="hidden sm:mr-2 sm:block data-vertical:h-5 data-vertical:self-auto" />
+        <DashboardBrand accountType={viewer.accountType} />
+        <div className="ml-auto flex items-center gap-1.5">
+          <NotificationBell items={inbox.items} unread={inbox.unread} now={inboxNow()} />
+          <ThemeToggle />
+          <NavUser name={viewer.displayName ?? viewer.email ?? "Account"} email={viewer.email} />
+        </div>
+      </header>
+      <div className="flex min-w-0 flex-1">
+        <AppSidebar accountType={viewer.accountType} className="top-16 h-[calc(100svh-4rem)]" />
+        <SidebarInset className="min-w-0">
+          <div className="flex flex-1 flex-col gap-8 p-5 sm:p-8">{children}</div>
+        </SidebarInset>
+      </div>
     </SidebarProvider>
   );
 }
@@ -49,7 +49,15 @@ export function DashboardSkeleton() {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

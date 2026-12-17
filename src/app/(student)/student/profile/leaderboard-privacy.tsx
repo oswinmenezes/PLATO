@@ -20,15 +20,17 @@ export function LeaderboardPrivacy({
     <Field orientation="horizontal">
       <FieldContent>
         <FieldLabel htmlFor={id}>
-          {recruitment ? "Make me discoverable to recruiters" : "Show me on leaderboards"}
+          {recruitment ? "Make me discoverable to recruiters" : "Show me on leaderboards and Discover"}
         </FieldLabel>
         <FieldDescription>
           {recruitment ? (
-            "Approved companies can view and shortlist you by name, college, roadmap, public rank, verified coding activity, badges, topic scores and mock results. Turning this off removes you from discovery and saved lists."
+            "Approved companies can view and shortlist you by name, college, roadmap, public rank, verified coding stats, activity calendars, public GitHub projects, streaks, XP, badges, follower and following counts, topic scores and mock results. Turning this off removes you from discovery and saved lists."
           ) : (
             <>
-              Others see only your display name, level, XP and streaks. Turn off to hide from boards and
-              profile cards; you will still see your own rank.
+              Students, approved institutions and PLATO admins can see your name, XP, ranks, streaks,
+              badges, follower and following counts, verified coding stats, activity calendars and public
+              GitHub projects. Turn this off to hide from these directories. Recruiter visibility is
+              separate.
             </>
           )}
         </FieldDescription>

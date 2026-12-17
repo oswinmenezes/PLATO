@@ -218,9 +218,10 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
       pushed_at: string | null;
       fork: boolean;
       archived: boolean;
+      private: boolean;
     };
     const repos = reposRes.ok ? ((await reposRes.json()) as Repo[]) : [];
-    const own = repos.filter((r) => !r.fork && !r.archived);
+    const own = repos.filter((r) => !r.private && !r.fork && !r.archived);
     const langs = new Map<string, { repos: number; stars: number }>();
     for (const r of own) {
       if (!r.language) continue;

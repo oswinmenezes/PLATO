@@ -21,20 +21,11 @@ import {
   UsersRoundIcon,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { Brand } from "@/components/brand";
 import type * as React from "react";
 import { NavMain } from "@/components/nav-main";
 import { VerifiedTick } from "@/components/status-badge";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarRail,
-} from "@/components/ui/sidebar";
-import { GraduationCapIcon } from "lucide-react";
+import { Sidebar, SidebarContent, SidebarRail } from "@/components/ui/sidebar";
 import type { AccountType } from "@/modules/identity/types";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon; exact?: boolean };
@@ -64,6 +55,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Organization",
     items: [
       { title: "Dashboard", url: "/org", icon: Building2Icon, exact: true },
+      { title: "Discover people", url: "/people", icon: UserSearchIcon },
       { title: "Students", url: "/org/students", icon: UsersRoundIcon },
       { title: "Events", url: "/org/events", icon: CalendarDaysIcon },
       { title: "Staff", url: "/org/staff", icon: UserCogIcon },
@@ -73,6 +65,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Company",
     items: [
       { title: "Dashboard", url: "/company", icon: LayoutDashboardIcon, exact: true },
+      { title: "Discover people", url: "/people", icon: UserSearchIcon },
       { title: "Shortlisted", url: "/company/shortlisted", icon: BookmarkIcon },
       { title: "Jobs", url: "/company/jobs", icon: BriefcaseIcon },
       { title: "Events", url: "/company/events", icon: CalendarDaysIcon },
@@ -82,11 +75,22 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Plato admin",
     items: [
       { title: "Overview", url: "/admin", icon: LayoutDashboardIcon, exact: true },
+      { title: "Discover people", url: "/people", icon: UserSearchIcon },
       { title: "Verification", url: "/admin/verification", icon: VerifiedTick },
       { title: "Events", url: "/admin/events", icon: CalendarDaysIcon },
     ],
   },
 };
+
+export function DashboardBrand({ accountType }: { accountType: AccountType }) {
+  const nav = NAV[accountType];
+  return (
+    <div className="flex items-center gap-3">
+      <Brand href={nav.items[0].url} />
+      <span className="hidden text-sm text-muted-foreground sm:inline">{nav.label}</span>
+    </div>
+  );
+}
 
 export function AppSidebar({
   accountType,
@@ -95,23 +99,6 @@ export function AppSidebar({
   const nav = NAV[accountType];
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild tooltip="PLATO">
-              <Link href={nav.items[0].url}>
-                <span className="flex aspect-square size-10 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
-                  <GraduationCapIcon className="size-5" />
-                </span>
-                <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-base font-semibold tracking-tight">PLATO</span>
-                  <span className="truncate text-sm text-muted-foreground">{nav.label}</span>
-                </span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
       <SidebarContent>
         <NavMain items={nav.items} />
       </SidebarContent>

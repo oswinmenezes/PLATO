@@ -17,14 +17,22 @@ function GoogleIcon() {
   );
 }
 
-export function GoogleButton({ next, label }: { next?: string | null; label: string }) {
+export function GoogleButton({
+  next,
+  label,
+  textOnly = false,
+}: {
+  next?: string | null;
+  label: string;
+  textOnly?: boolean;
+}) {
   const [state, action, pending] = useActionState(googleSignInAction, initialFormState);
   return (
     <form action={action} className="flex flex-col gap-2">
       {next && <input type="hidden" name="next" value={next} />}
       <Button type="submit" variant="outline" className="w-full" disabled={pending}>
-        {pending ? <Spinner /> : <GoogleIcon />}
-        {label}
+        {!textOnly && (pending ? <Spinner /> : <GoogleIcon />)}
+        {pending && textOnly ? "Connecting to Google…" : label}
       </Button>
       {state.status === "error" && (
         <p role="alert" className="text-center text-sm text-destructive">

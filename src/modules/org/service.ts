@@ -114,6 +114,7 @@ export async function decideOrganization(supabase: Client, input: DecisionInput)
 export type CodeState = "waiting" | "redeemed" | "expired" | "revoked" | "none" | "hidden";
 
 export type RosterEntry = {
+  userId: string | null;
   id: string;
   legalName: string;
   usn: string | null;
@@ -168,6 +169,7 @@ export async function getRoster(supabase: Client, orgId: string, canSeeCodes: bo
       backlogs: r.backlogs,
       status: r.status,
       verifiedAt: r.verified_at,
+      userId: r.user_id,
       linked: r.user_id !== null,
       codeState,
       codeExpiresAt: c && !c.used_at && !c.revoked_at ? c.expires_at : null,

@@ -56,7 +56,7 @@ export default function Home() {
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8">
-        <section className="flex flex-col items-center py-16 text-center sm:py-24">
+        <section className="flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center py-10 text-center">
           <h1 className="max-w-[12ch] text-balance text-[clamp(3.25rem,7.2vw,5.75rem)] leading-[1.02] font-semibold tracking-[-0.055em] sm:max-w-none">
             From campus to career.
           </h1>

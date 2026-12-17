@@ -2,12 +2,10 @@
 
 import { assertAccess } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { searchStudents, type StudentResult } from "@/modules/gamification/service";
+import { directory } from "@/modules/gamification/discovery";
 
-const asStudent = () => assertAccess({ accountTypes: ["student"] });
-
-/** Search the student directory. Hidden students are filtered out by the board query. */
-export async function searchStudentsAction(query: string): Promise<StudentResult[]> {
-  const viewer = await asStudent();
-  return searchStudents(await createClient(), viewer.userId, query);
+export async function searchStudentsAction(query: string, offset = 0) {
+  const viewer = await assertAccess({ approved: true });
+  if (typeof query !== "string" || !Number.isSafeInteger(offset) || offset < 0) return null;
+  return directory(await createClient(), viewer, query.trim().slice(0, 100), offset);
 }
