@@ -1,3 +1,5 @@
+import { PublishAssessment } from "@/components/publish-assessment";
+import { publishOrgResultsAction } from "../actions";
 import { ArrowLeftIcon, TrophyIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -126,8 +128,11 @@ export default async function OrgEventDetailPage({ params }: { params: Promise<{
         description={`${event.registered_count} registered · ${formatDateTime(event.starts_at, tz)}`}
         actions={<div className="flex items-center gap-2"><EventKindBadge kind={event.kind} /><ReportDownloadButton targetId="event-report" label="Download PDF" /></div>}
       />
+      {!isDemo && event.kind === "mcq_contest" && phase === "ended" && !event.results_published_at && (
+        <PublishAssessment action={publishOrgResultsAction.bind(null, event.id)} />
+      )}
       <div id="event-report" className="flex flex-col gap-6">
-        {event.kind === "mcq_contest" && (
+        {isDemo && event.kind === "mcq_contest" && (
           <AssessmentAnalyticsSection
             data={DEMO_ASSESSMENT}
             title="Assessment analytics (this assessment)"

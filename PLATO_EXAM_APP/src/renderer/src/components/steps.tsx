@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export const FLOW_STEPS = ['Select', 'System check', 'Identity', 'Rules', 'Assessment'] as const
+export const FLOW_STEPS = ['Select', 'Rules', 'System check', 'Identity', 'Assessment'] as const
 
 export function Steps({ current }: { current: number }) {
   return (

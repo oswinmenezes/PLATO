@@ -13,11 +13,13 @@ import { VIOLATION_ICON } from './exam/pause-overlay'
 export function ResultScreen({
   result,
   resultPath,
+  remote,
   showScore,
   onClose
 }: {
   result: ExamResult
   resultPath?: string
+  remote: boolean
   showScore: boolean
   onClose: () => void
 }) {
@@ -37,11 +39,13 @@ export function ResultScreen({
           </div>
           <div className="flex-1 space-y-1">
             <h1 className="text-3xl font-semibold tracking-tight">
-              {expired
-                ? "Time's up — assessment submitted"
-                : result.status === 'exited'
-                  ? 'You left the assessment'
-                  : 'Assessment submitted'}
+              {remote && !result.confirmed
+                ? 'Time is up · confirmation unavailable'
+                : expired
+                  ? "Time's up — assessment submitted"
+                  : result.status === 'exited'
+                    ? 'You left the assessment'
+                    : 'Assessment submitted'}
             </h1>
             <p className="text-muted-foreground">
               {result.examTitle} · {result.candidateName} ({result.candidateId}) · {formatDateTime(result.endedAt)}
@@ -49,7 +53,7 @@ export function ResultScreen({
           </div>
           <Button size="lg" onClick={onClose}>
             <LayoutGrid />
-            Back to assessments
+            {remote ? 'Close Plato' : 'Back to assessments'}
           </Button>
         </div>
 
@@ -150,7 +154,16 @@ export function ResultScreen({
           </CardContent>
         </Card>
 
-        {resultPath && (
+        {remote && !result.confirmed && (
+          <p>
+            The server uses the last answers saved before the deadline. Check with your organizer if you lost
+            connection.
+          </p>
+        )}
+        {remote && result.confirmed && (
+          <p>Submission confirmed by Plato. Check the event page for published results.</p>
+        )}
+        {!remote && resultPath && (
           <p className="text-center font-mono text-[11px] text-muted-foreground">Saved to {resultPath}</p>
         )}
       </div>

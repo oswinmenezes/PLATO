@@ -16,6 +16,8 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "reset-sessions": "node scripts/reset-sessions.mjs",
+    "download:portable": "electron-vite build && python3 scripts/portable.py",
+    "download:local": "sh scripts/local-download.sh",
     "dist": "electron-vite build && electron-builder",
     "dist:linux": "electron-vite build && electron-builder --linux",
     "dist:win": "electron-vite build && electron-builder --win",
@@ -54,6 +56,7 @@
     "vite": "^8.4.1"
   },
   "build": {
+    "protocols": [{ "name": "Plato Exam", "schemes": ["plato-exam"] }],
     "appId": "app.plato.desktop",
     "productName": "Plato",
     "directories": {
@@ -90,6 +93,7 @@
       ],
       "category": "public.app-category.education",
       "extendInfo": {
+        "NSPrefersDisplaySafeAreaCompatibilityMode": true,
         "NSCameraUsageDescription": "Plato uses your camera to verify your identity and proctor the assessment.",
         "NSMicrophoneUsageDescription": "Plato uses your microphone to make sure the exam room stays silent."
       }

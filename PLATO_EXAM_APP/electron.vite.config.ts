@@ -3,8 +3,14 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+const site = new URL(process.env.PLATO_SITE_URL || 'http://localhost:3000')
+if (site.protocol !== 'https:' && !['localhost','127.0.0.1'].includes(site.hostname)) {
+  throw new Error('PLATO_SITE_URL requires HTTPS outside local development')
+}
+
 export default defineConfig({
   main: {
+    define: { __PLATO_SITE__: JSON.stringify(site.origin) },
     resolve: { alias: { '@shared': resolve('src/shared') } }
   },
   preload: {

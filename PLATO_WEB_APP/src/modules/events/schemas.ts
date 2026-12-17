@@ -25,8 +25,13 @@ export const eventFormSchema = z
     endsAt: localDateTime("end time"),
     registrationClosesAt: localDateTime("registration deadline"),
     capacity: z.preprocess(blank, z.coerce.number().int().min(1, "Capacity must be at least 1.").max(100000).optional()),
+    submission: z.enum(["anytime", "minimum", "end"]).default("anytime"),
+    minutes: z.coerce.number().int().positive().optional(),
     intent: z.enum(["draft", "publish"]).default("draft"),
   })
+  .refine((v) => v.kind !== "mcq_contest" || v.submission !== "minimum" ||
+    (!!v.minutes && v.minutes * 60000 < Date.parse(v.endsAt + "Z") - Date.parse(v.startsAt + "Z")),
+    { message: "Enter whole minutes shorter than the assessment window.", path: ["minutes"] })
   .refine((v) => v.endsAt > v.startsAt, { message: "The event must end after it starts.", path: ["endsAt"] })
   .refine((v) => v.registrationClosesAt <= v.startsAt, {
     message: "Registration must close before the event starts.",

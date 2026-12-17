@@ -2,14 +2,17 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  experimental: { serverActions: { bodySizeLimit: "5mb" } },
+  // Allow multipart form overhead in addition to the 5 MB questions PDF.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  serverExternalPackages: ["unpdf"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
     // Pin the root: a stray lockfile in a parent folder confuses detection.
     root: path.resolve(__dirname),
     rules: {
-      "*.css": {
+      // Let Next process CSS Modules (including :global selectors) directly.
+      "globals.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },

@@ -27,7 +27,7 @@ export default async function CompanyEventsPage() {
   const supabase = await createClient();
   const { data: events } = await supabase
     .from("events")
-    .select("id, title, kind, mode, starts_at, status, results_published_at, registered_count")
+    .select("id, title, kind, mode, starts_at, ends_at, registration_closes_at, status, results_published_at, registered_count")
     .eq("owner_type", "company")
     .eq("owner_id", viewer.company!.id)
     .order("starts_at", { ascending: false });
@@ -80,7 +80,7 @@ export default async function CompanyEventsPage() {
                 </TableHeader>
                 <TableBody>
                   {list.map((event) => {
-                    const phase = eventPhase(event as any);
+                    const phase = eventPhase(event);
                     const href = `/company/events/${event.id}`;
                     return (
                       <TableRow key={event.id} className="cursor-pointer hover:bg-muted/50">

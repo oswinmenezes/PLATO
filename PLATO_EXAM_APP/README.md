@@ -1,7 +1,7 @@
 # Plato
 
 Plato is a desktop app for proctored assessments, built with Electron, React, Tailwind and shadcn/ui.
-It verifies who the candidate is, watches the exam environment, and locks the computer into a
+It checks face continuity, monitors the exam environment and uses a
 full-screen exam window. All analysis runs on the device; no video or audio leaves the computer.
 
 ## Quick start
@@ -12,25 +12,50 @@ npm run dev          # kiosk mode, like production
 npm run dev:windowed # normal window, for UI work
 ```
 
-Sign in with any name and candidate ID, then pick an assessment from the dashboard (the 5-question
-**Demo Quiz** is always open).
+For a local demo, expand **Try a practice demo**, enter a name and candidate ID and select the **Demo Quiz**.
 
 > In development builds, **Ctrl+Alt+Shift+Q** force-quits the app. Packaged builds have no such
 > shortcut. The only way out is the **Exit** button.
 
-## Candidate flow
+## Connect website events
+
+1. Apply [event questions](../PLATO_WEB_APP/supabase/migrations/20261218000100_event_questions.sql) and then [desktop attempts](../PLATO_WEB_APP/supabase/migrations/20261218000200_desktop_attempts.sql)
+   after the existing web migrations. It uses the project's pg_cron extension for deadline submissions.
+   The web server needs its existing Supabase public settings and server-only SUPABASE_SECRET_KEY.
+2. For local development, run the website on http://localhost:3000. Run `npm run download:local`
+   in this directory on Linux x64 to build the development download for the student Events page.
+   Extract it and run `sh register-linux.sh` inside the Plato folder to associate the link with this copy.
+   Keep that folder in place. Launch registered assessments from the website after this one-time setup.
+3. For distribution, export `PLATO_SITE_URL` pointing to the HTTPS website before running a packaging
+   command. The app pins requests to this origin. Host the connected packages and configure
+   `PLATO_WINDOWS_URL`, `PLATO_LINUX_URL` and/or `PLATO_MAC_URL` on the web server.
+   The local archive defaults to localhost and is only suitable for same-machine testing.
+4. Publish an MCQ assessment with questions in Company or Organization → Events. Choose a registration
+   deadline, scheduled window and submission policy. Register a student before registration closes.
+   At the scheduled start, open the event from the student dashboard and choose **Enter test**.
+   The browser may ask to open Plato. The app redeems a five-minute single-use link and opens the rules for the registered student. No second login or manual code is needed.
+5. The student reads the rules and accepts monitoring, completes system checks and enrolls their face.
+   The app then starts the attempt and receives questions without the answer key. Face matching uses
+   the local check-in sample. The server trusts the app to perform these checks.
+6. Use **Submit** in the top bar or **Review & submit**. Early submission can be allowed immediately,
+   delayed from the verified start, or disabled. The scheduled end always wins. Only answers saved
+   before that deadline count. A force-quit consumes the attempt and the server grades the last save.
+7. Organizers see percentages on the event page and can publish them after the event ends.
+   The server receives answer choices. Camera, microphone, face samples and incident reports stay local.
+
+## Local demo flow
 
 1. **Sign in**: name and candidate ID.
 2. **Assessments**: ongoing (open now), upcoming (with when they open) and completed/closed. Press
    **Start assessment** on an ongoing one to begin the checks below. Schedules live in
    `src/renderer/src/data/exams.ts` (`opensAt` / `closesAt`).
-3. **System check**: camera, microphone, model loading, single display, full-screen mode, no external
+3. **Rules** — read the instructions and accept monitoring.
+4. **System check**: camera, microphone, model loading, single display, full-screen mode, no external
    devices, face visible, nobody else in view, no phone, and a 3-second room-noise calibration. When
    every check passes it moves on by itself after 3 seconds (or press **Continue now**).
-4. **Identity**: capture starts by itself once one face is steady in the oval; six samples are averaged
+5. **Identity**: capture starts by itself once one face is steady in the oval; six samples are averaged
    into a reference. If this face already used up an attempt under *any* candidate ID, entry is
-   refused. Otherwise it moves on to the rules after 3 seconds.
-5. **Rules**: the candidate must accept them; the attempt is recorded the moment it starts.
+   refused. Otherwise the assessment starts after the countdown.
 6. **Assessment**: questions with **Previous / Next**, **Mark for review**, a navigator, timer and live
    proctoring panel. **Review & submit** (sidebar, or Next on the last question) lists every question by
    status with filters, then **Submit assessment**. **Leave exam** ends the attempt early and shows the result.
@@ -134,10 +159,33 @@ To let candidates retake an assessment on this machine (admin only):
 npm run reset-sessions
 ```
 
-## Adding assessments
+## Adding local demo assessments
 
 Add an entry to `EXAMS` in `src/renderer/src/data/exams.ts`. The question types are `single`,
 `multiple` and `text`.
+
+## Local desktop downloads
+
+The development website looks for archives in `PLATO_WEB_APP/public/downloads`. Local builds
+connect to the website on the same computer at `http://localhost:3000`. The generated archives
+are ignored by Git. Build after changing the desktop app so the download contains your changes.
+
+| System | Build from the desktop directory | First launch |
+| --- | --- | --- |
+| Windows x64 | `npm run download:portable -- win32-x64` | Extract the entire ZIP and run Plato.exe. Keep the folder together. |
+| macOS 13+ on Apple silicon | `npm run download:portable -- darwin-arm64` | Extract the ZIP and move Plato.app to Applications. |
+| macOS 13+ on Intel | `npm run download:portable -- darwin-x64` | Extract the ZIP and move Plato.app to Applications. |
+| Linux x64 | `npm run download:local` | Extract the archive and run `sh register-linux.sh` inside the Plato directory. |
+
+Run `npm run download:portable` on Linux to build all three ZIPs together. The script needs Python
+3.11+, curl, unzip, and rcodesign on PATH for the Mac targets. It verifies the runtime ZIPs against
+the installed Electron checksums. Set `PLATO_RUNTIME_CACHE` to reuse a local cache.
+Launch the app once to register the website link, then use Exit at the top right.
+
+These preview archives lack publisher signatures. macOS builds use ad hoc signing. For distribution,
+build on the target OS with publisher signing and notarize macOS builds. Use the website's
+`PLATO_MAC_URL` for a universal installer, or leave it empty and configure both
+`PLATO_MAC_ARM64_URL` and `PLATO_MAC_X64_URL`. Configured release URLs take precedence over local builds.
 
 ## Packaging
 
@@ -151,5 +199,6 @@ npm run dist:mac     # dmg
 
 - Ctrl+Alt+Del, and shortcuts the Wayland compositor or OS keeps for itself, cannot be blocked by any
   app. Plato detects the resulting focus loss and pauses the exam.
-- Attempt records are stored locally. A determined user with admin rights could delete them. For
-  high-stakes use, send `startSession` / `endSession` to a server.
+- The website enforces one attempt per account and event. Device checks are client-side and do
+  not establish a match to an external ID document or provide remote device attestation.
+- Local demo attempts use only the local session store.

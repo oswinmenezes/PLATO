@@ -41,6 +41,8 @@ export interface ProctoringConfig {
 }
 
 export interface Exam {
+  remote?: { count:number; stay:number; unlock?:number; deadline?:number }
+
   id: string
   /** Short course code shown on the assessment card. */
   code: string
@@ -71,7 +73,7 @@ export const DEFAULT_PROCTORING: ProctoringConfig = {
   lookAwaySec: 8
 }
 
-const STANDARD_RULES = [
+export const STANDARD_RULES = [
   'Stay alone in a quiet, well-lit room for the entire assessment.',
   'Keep your face fully visible inside the camera frame at all times.',
   'Mobile phones, calculators, smart watches and other devices must be out of sight.',
