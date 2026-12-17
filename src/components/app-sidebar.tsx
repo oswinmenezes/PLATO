@@ -84,12 +84,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
 
 export function DashboardBrand({ accountType }: { accountType: AccountType }) {
   const nav = NAV[accountType];
-  return (
-    <div className="flex items-center gap-3">
-      <Brand href={nav.items[0].url} />
-      <span className="hidden text-sm text-muted-foreground sm:inline">{nav.label}</span>
-    </div>
-  );
+  return <Brand href={nav.items[0].url} subtitle={nav.label} />;
 }
 
 export function AppSidebar({
