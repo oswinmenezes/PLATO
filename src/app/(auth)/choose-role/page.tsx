@@ -22,14 +22,12 @@ async function ChooseRole() {
   if (viewer.roleConfirmed) redirect(homeFor(viewer));
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle className="text-xl">One more step</CardTitle>
-        <CardDescription>
-          Tell us who you are joining as. You can only choose this once.
-        </CardDescription>
+    <Card className="w-full max-w-md gap-6 p-0 ring-0">
+      <CardHeader className="px-0 text-center">
+        <CardTitle className="text-3xl font-semibold tracking-tight">Choose your account type</CardTitle>
+        <CardDescription>You can only choose your account type once.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-0">
         <ChooseRoleForm />
       </CardContent>
     </Card>

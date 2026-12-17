@@ -2,6 +2,7 @@
 
 import {
   AwardIcon,
+  BookmarkIcon,
   BookOpenIcon,
   BriefcaseIcon,
   Building2Icon,
@@ -72,6 +73,7 @@ const NAV: Record<AccountType, { label: string; items: NavItem[] }> = {
     label: "Company",
     items: [
       { title: "Dashboard", url: "/company", icon: LayoutDashboardIcon, exact: true },
+      { title: "Shortlisted", url: "/company/shortlisted", icon: BookmarkIcon },
       { title: "Jobs", url: "/company/jobs", icon: BriefcaseIcon },
       { title: "Events", url: "/company/events", icon: CalendarDaysIcon },
     ],

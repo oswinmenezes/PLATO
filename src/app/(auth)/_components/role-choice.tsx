@@ -1,71 +1,66 @@
 "use client";
 
-import { BriefcaseIcon, Building2Icon, GraduationCapIcon } from "lucide-react";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { BriefcaseBusiness, GraduationCap, Landmark } from "lucide-react";
+import { useState } from "react";
+import { FieldError } from "@/components/ui/field";
 import type { SelfServiceAccountType } from "@/modules/identity/schemas";
 
-const ROLES: {
-  value: SelfServiceAccountType;
-  title: string;
-  description: string;
-  icon: typeof GraduationCapIcon;
-}[] = [
+const roles = [
   {
     value: "student",
     title: "Student",
-    description: "Prepare for placements and apply to jobs.",
-    icon: GraduationCapIcon,
+    description: "Use a personal or college email. You can link your college later.",
+    icon: GraduationCap,
   },
   {
     value: "org_staff",
-    title: "Organization",
-    description: "College or university placement team.",
-    icon: Building2Icon,
+    title: "Institution",
+    description:
+      "For placement cells and college staff. Use your invited email or register your institution for verification after signup.",
+    icon: Landmark,
   },
   {
     value: "company_staff",
     title: "Company",
-    description: "Hire students through PLATO.",
-    icon: BriefcaseIcon,
+    description: "For recruiters. Submit your company details for verification after signup.",
+    icon: BriefcaseBusiness,
   },
-];
+] satisfies {
+  value: SelfServiceAccountType;
+  title: string;
+  description: string;
+  icon: typeof GraduationCap;
+}[];
 
-export function RoleChoice({
-  defaultValue,
-  error,
-}: {
-  defaultValue?: string;
-  error?: string;
-}) {
-  const initial = ROLES.some((r) => r.value === defaultValue) ? defaultValue : undefined;
+export function RoleChoice({ defaultValue, error }: { defaultValue?: string; error?: string }) {
+  const [selected, setSelected] = useState(roles.find((role) => role.value === defaultValue)?.value);
+  const active = roles.find((role) => role.value === selected);
   return (
-    <FieldSet>
-      <FieldLegend variant="label">I am joining as</FieldLegend>
-      <RadioGroup name="accountType" defaultValue={initial} required className="gap-2">
-        {ROLES.map(({ value, title, description, icon: Icon }) => (
-          <FieldLabel key={value} htmlFor={`role-${value}`}>
-            <Field orientation="horizontal">
-              <Icon className="size-5 shrink-0 text-primary" />
-              <FieldContent>
-                <FieldTitle>{title}</FieldTitle>
-                <FieldDescription>{description}</FieldDescription>
-              </FieldContent>
-              <RadioGroupItem value={value} id={`role-${value}`} />
-            </Field>
-          </FieldLabel>
+    <fieldset className="min-w-0" aria-describedby="role-help">
+      <legend className="mb-2 text-sm font-medium">Account type</legend>
+      <div className="grid grid-cols-3 gap-2">
+        {roles.map(({ value, title, icon: Icon }) => (
+          <label key={value} className="relative cursor-pointer">
+            <input
+              className="peer sr-only"
+              type="radio"
+              name="accountType"
+              value={value}
+              required
+              checked={selected === value}
+              onChange={() => setSelected(value)}
+            />
+            <span className="flex flex-col items-center gap-2 rounded-xl border px-1 py-3 text-xs font-medium transition-colors hover:bg-muted peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background sm:text-sm">
+              <Icon className="size-5" aria-hidden="true" />
+              {title}
+            </span>
+          </label>
         ))}
-      </RadioGroup>
-      {error && <FieldError>{error}</FieldError>}
-    </FieldSet>
+      </div>
+      <p id="role-help" aria-live="polite" className="mt-2 text-sm leading-5 text-muted-foreground">
+        {active?.description ?? "Choose Institution if you work in a college placement cell."}
+      </p>
+      {error && !selected && <FieldError>{error}</FieldError>}
+    </fieldset>
   );
 }

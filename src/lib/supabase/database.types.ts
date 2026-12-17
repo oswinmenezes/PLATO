@@ -1865,6 +1865,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      company_talent: { Args: { p_company: string }; Returns: Json }
+      save_industry_targets: { Args: { p_company: string; p_targets: Json }; Returns: undefined }
+      save_talent: { Args: { p_company: string; p_student: string; p_save: boolean }; Returns: undefined }
+      recruitment_visibility: { Args: { p_visible?: boolean }; Returns: boolean }
       accept_my_org_invite: { Args: { p_invite: string }; Returns: Json }
       accept_org_invite: { Args: { p_token: string }; Returns: Json }
       apply_to_job: {

@@ -79,18 +79,22 @@ async function Request() {
 
   const noun = isOrg ? "organization" : "company";
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
-        <CardTitle className="text-xl">
-          {invites.length > 0 ? "Join your organization" : status ? `Edit your ${noun} request` : `Register your ${noun}`}
+    <Card className="w-full max-w-2xl gap-8 p-0 ring-0">
+      <CardHeader className="gap-3 px-0">
+        <CardTitle className="text-3xl font-semibold tracking-tight">
+          {invites.length > 0
+            ? "Join your organization"
+            : status
+              ? `Edit your ${noun} request`
+              : `Register your ${noun}`}
         </CardTitle>
         <CardDescription>
           {invites.length > 0
             ? "Your registrar invited this email address. Accept to join their team."
-            : `A Plato admin checks every ${noun} before it can add ${isOrg ? "staff or students" : "staff or jobs"}. You can log in and see the status while you wait.`}
+            : `PLATO reviews each ${noun} before it can add ${isOrg ? "staff or students" : "staff or jobs"}. You can log in and see the status while you wait.`}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-col gap-6 px-0">
         {invites.length > 0 ? (
           <>
             <InviteOffers invites={invites} />

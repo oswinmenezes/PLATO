@@ -35,3 +35,11 @@ export async function leaderboardVisibilityAction(show: boolean): Promise<boolea
   if (ok) refresh();
   return ok;
 }
+
+export async function recruitmentVisibilityAction(show: boolean) {
+  await asStudent();
+  if (typeof show !== "boolean") return false;
+  const { data, error } = await (await createClient()).rpc("recruitment_visibility", { p_visible: show });
+  if (!error) refresh();
+  return !error && data === show;
+}

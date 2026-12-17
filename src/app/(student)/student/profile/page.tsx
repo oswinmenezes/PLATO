@@ -38,11 +38,12 @@ const initials = (name: string | null) =>
 export default async function ProfilePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
-  const [overview, onBoards, coding, summary] = await Promise.all([
+  const [overview, onBoards, coding, summary, recruitment] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),
     getLeaderboardVisibility(supabase, viewer.userId),
     getCodingProfiles(supabase, viewer.userId),
     getXpSummary(supabase),
+    supabase.rpc("recruitment_visibility", {}),
   ]);
 
   return (
@@ -139,6 +140,8 @@ export default async function ProfilePage() {
             </CardHeader>
             <CardContent>
               <LeaderboardPrivacy initial={onBoards} />
+              <Separator className="my-4" />
+              {recruitment.error ? <p>Recruitment settings unavailable.</p> : <LeaderboardPrivacy initial={recruitment.data} recruitment />}
             </CardContent>
           </Card>
         </div>

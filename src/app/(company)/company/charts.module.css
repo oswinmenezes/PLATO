@@ -1,0 +1,23 @@
+/* Pastels belong to the plots and their keys only. */
+.charts {
+  --talent-purple: #b49afa;
+  --talent-lilac: #ddd6fe;
+  --talent-coral: #ffb1b8;
+  --talent-peach: #ffdbbe;
+  --talent-powder: #abd8ff;
+  --talent-ink: #122440;
+}
+
+.charts :global(.recharts-cartesian-axis-tick-value),
+.charts :global(.recharts-label-list) text {
+  fill: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.charts :global(.recharts-tooltip-wrapper) {
+  z-index: 5;
+}
+
+.charts :global(.recharts-legend-item-text) {
+  color: var(--muted-foreground) !important;
+}

@@ -7,8 +7,21 @@ import { Button } from "@/components/ui/button";
 export function SiteHeader({ showAuthLinks = true }: { showAuthLinks?: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
-      <div className="flex h-16 w-full items-center justify-between gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-5 sm:px-8">
         <Brand />
+        {showAuthLinks && (
+          <nav
+            aria-label="Page sections"
+            className="ml-8 mr-auto hidden gap-6 text-sm text-muted-foreground md:flex"
+          >
+            <a href="#features" className="hover:text-foreground">
+              Features
+            </a>
+            <a href="#questions" className="hover:text-foreground">
+              FAQ
+            </a>
+          </nav>
+        )}
         <nav className="flex items-center gap-1">
           {showAuthLinks && (
             <>
