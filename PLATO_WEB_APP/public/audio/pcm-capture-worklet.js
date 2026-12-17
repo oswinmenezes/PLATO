@@ -1,5 +1,5 @@
 class PcmCaptureProcessor extends AudioWorkletProcessor {
-  constructor() {
+  constructor(options) {
     super();
     this._buffer = [];
     this._inputRate = sampleRate;
@@ -7,8 +7,11 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     this._phase = 0;
     this._sum = 0;
     this._count = 0;
-    // send roughly every 100ms
-    this._chunkSamples = Math.floor(this._targetRate * 0.1);
+    // Older tabs count every packet as a 100 ms loudness reading. Only
+    // clients that understand separate level readings opt into 20 ms packets.
+    this._chunkSamples = this._targetRate / (options?.processorOptions?.packetMs === 20 ? 50 : 10);
+    this._levelSamples = 0;
+    this._levelEnergy = 0;
   }
 
   process(inputs) {
@@ -47,7 +50,14 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
       sumSq += s * s;
       pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
     }
-    const rms = Math.sqrt(sumSq / samples.length);
+    this._levelSamples += samples.length;
+    this._levelEnergy += sumSq;
+    let rms = null;
+    if (this._levelSamples === this._targetRate / 10) {
+      rms = Math.sqrt(this._levelEnergy / this._levelSamples);
+      this._levelSamples = 0;
+      this._levelEnergy = 0;
+    }
 
     this.port.postMessage(
       { pcm: pcm.buffer, rms },

@@ -26,10 +26,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ANSWER_GRACE_SECONDS } from "@/modules/interviews/live-tracking";
 import { Spinner } from "@/components/ui/spinner";
 import type { SessionDetail } from "@/modules/interviews/service";
 import { ResetCountButton } from "../reset-count-button";
+import { DeliveryCharts } from "./delivery-charts";
 import { useLiveInterview } from "./use-live-interview";
 
 function clock(ms: number): string {
@@ -38,9 +39,10 @@ function clock(ms: number): string {
 }
 
 function TranscriptLog({ entries, live }: { entries: SessionDetail["transcript"]; live: boolean }) {
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    if (live) end.current?.scrollIntoView({ block: "end" });
+    const list = log.current;
+    if (live && list) list.scrollTop = list.scrollHeight;
   }, [entries, live]);
 
   if (entries.length === 0) {
@@ -51,12 +53,12 @@ function TranscriptLog({ entries, live }: { entries: SessionDetail["transcript"]
     );
   }
   return (
-    <ol className="flex flex-col gap-3 p-4" aria-live="polite">
+    <ol ref={log} translate="no" className={cn("flex flex-col gap-3 p-4", live && "h-[55vh] overflow-y-auto overscroll-contain border-t")} aria-live="polite">
       {entries.map((entry, index) => (
         <li
           key={`${entry.atMs}-${index}`}
           className={cn(
-            "max-w-[85%] rounded-lg border px-3 py-2 text-sm",
+            "max-w-[85%] shrink-0 rounded-lg border px-3 py-2 text-sm wrap-anywhere",
             entry.role === "candidate" ? "self-end bg-muted" : "self-start bg-background",
           )}
         >
@@ -66,33 +68,63 @@ function TranscriptLog({ entries, live }: { entries: SessionDetail["transcript"]
           <p className="whitespace-pre-wrap">{entry.text}</p>
         </li>
       ))}
-      <div ref={end} />
     </ol>
   );
 }
 
 /** Live, voice-only mock interview. Ends when time runs out or the student exits. */
-export function VoiceSession({ session }: { session: SessionDetail }) {
+export function VoiceSession({ session }: {
+  session: SessionDetail;
+  legacyCaptionAction?: typeof import("../actions").englishTranscriptAction;
+}) {
   const live = useLiveInterview(session.id, session.transcript);
   const totalMs = session.durationMinutes * 60_000;
   const running = live.phase === "live" || live.phase === "reconnecting";
 
-  if (live.phase === "analysing") {
+  if (live.phase === "analysing" || (live.phase === "error" && live.delivery)) {
+    const failed = live.phase === "error";
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-          <Spinner className="size-6" />
-          <p className="font-medium">Analysing your interview…</p>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Plato is scoring your knowledge, confidence, relevance, clarity, fluency and vocabulary. This takes a few seconds.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {!failed && <Spinner className="size-5" />}
+              {failed ? "Your interview ended. The report is pending." : "Preparing your interview report…"}
+            </CardTitle>
+            {failed && <CardDescription role="alert">{live.error}</CardDescription>}
+          </CardHeader>
+          {failed && (
+            <CardContent>
+              <Button onClick={() => void live.retryAnalysis()}>
+                <RotateCcwIcon />
+                Try the analysis again
+              </Button>
+            </CardContent>
+          )}
+        </Card>
+        {live.delivery && live.delivery.answers > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Delivery measurements</CardTitle>
+              <CardDescription>
+                {live.delivery.words} words across {live.delivery.answers} {live.delivery.answers === 1 ? "answer" : "answers"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <DeliveryCharts transcript={live.transcript} pauseShare={live.delivery.pauseShare} />
+            </CardContent>
+          </Card>
+        )}
+        <Card>
+          <CardHeader><CardTitle>Interview transcript</CardTitle></CardHeader>
+          <TranscriptLog entries={live.transcript} live={false} />
+        </Card>
+      </div>
     );
   }
 
   const limited = live.phase === "limited" || live.phase === "resetting";
-  if (limited || live.phase === "idle" || live.phase === "connecting" || (live.phase === "error" && !live.canRetryAnalysis)) {
+  if (limited || live.phase === "idle" || live.phase === "connecting" || live.phase === "error") {
     const resuming = session.startedAt !== null;
     return (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
@@ -104,7 +136,7 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
             </CardTitle>
             <CardDescription>
               A {session.durationMinutes}-minute spoken interview. The interviewer asks one question at a time and
-              listens; just answer out loud. You can end it any time.
+              listens. Answer out loud in English. You can end it any time.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -144,8 +176,8 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
             </p>
             <p className="flex gap-2">
               <MicIcon className="mt-0.5 size-4 shrink-0" />
-              Your browser will ask for the microphone. Pause naturally; the interviewer waits about a second and a
-              half of silence before replying.
+              After each question, you have {ANSWER_GRACE_SECONDS} seconds to start answering before a reminder.
+              After the warning, you have eight more seconds to start before the interviewer moves on. You can also say “skip.”
             </p>
             <p className="flex gap-2">
               <ShieldCheckIcon className="mt-0.5 size-4 shrink-0" />
@@ -155,23 +187,6 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
           </CardContent>
         </Card>
       </div>
-    );
-  }
-
-  if (live.phase === "error") {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>The interview ended, but feedback failed</CardTitle>
-          <CardDescription>{live.error}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={() => void live.retryAnalysis()}>
-            <RotateCcwIcon />
-            Try the analysis again
-          </Button>
-        </CardContent>
-      </Card>
     );
   }
 
@@ -257,12 +272,10 @@ export function VoiceSession({ session }: { session: SessionDetail }) {
       <Card className="min-h-0">
         <CardHeader>
           <CardTitle className="text-base">Live transcript</CardTitle>
-          <CardDescription>Automatic speech recognition; small mistakes are normal.</CardDescription>
+          <CardDescription>Live speech recognition for both speakers. Words appear as they are recognized.</CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <ScrollArea className="h-[55vh] border-t">
-            <TranscriptLog entries={live.transcript} live />
-          </ScrollArea>
+          <TranscriptLog entries={live.transcript} live />
         </CardContent>
       </Card>
     </div>

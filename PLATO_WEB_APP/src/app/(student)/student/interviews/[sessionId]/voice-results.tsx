@@ -10,11 +10,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Progress } from "@/components/ui/progress";
-import { ANALYSIS_DIMENSIONS, DIMENSION_LABEL, SCORE_WEIGHTS, type DeliveryMetrics } from "@/modules/ai/voice-interview-schema";
+import { DeliveryCharts } from "./delivery-charts";
+import { ANALYSIS_DIMENSIONS, DIMENSION_LABEL, MIN_WORDS_FOR_ANALYSIS, SCORE_WEIGHTS, type AnalysisDimension, type DeliveryMetrics } from "@/modules/ai/voice-interview-schema";
 import type { SessionDetail, SuggestionView } from "@/modules/interviews/service";
 import { setInterviewSuggestionAction } from "../actions";
+import { ScoreRadar } from "./score-radar";
 import { TranscriptLog } from "./voice-session";
+import { chartColors } from "./chart-colors";
+
+const SCORE_COLOR: Record<AnalysisDimension, string> = {
+  knowledge: chartColors.blue,
+  relevance: chartColors.blue,
+  confidence: chartColors.orange,
+  fluency: chartColors.orange,
+  vocabulary: chartColors.purple,
+  clarity: chartColors.purple,
+};
 
 const STATUS_LABEL: Record<string, string> = {
   suggested: "Suggested",
@@ -64,11 +75,11 @@ function metricTiles(metrics: DeliveryMetrics) {
   ];
 }
 
-function List({ title, values }: { title: string; values: string[] }) {
+function List({ title, values, tone }: { title: string; values: string[]; tone: "strength" | "practice" }) {
   if (values.length === 0) return null;
   return (
-    <div className="rounded-lg border p-3">
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+    <div className={tone === "strength" ? "rounded-lg bg-muted p-3" : "rounded-lg bg-accent p-3"}>
+      <p className="font-medium">{title}</p>
       <ul className="mt-2 flex list-disc flex-col gap-1 pl-4">
         {values.map((value) => (
           <li key={value} className="text-sm">{value}</li>
@@ -138,7 +149,7 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
+      <Card className="bg-muted">
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2">
             <CircleCheckIcon className="size-5" />
@@ -152,23 +163,30 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
               : "This earlier interview used the average of five scores. ")}
             AI feedback is for practice only.
           </CardDescription>
-          {session.overallScore !== null && (
-            <CardAction className="flex items-baseline gap-1 text-3xl font-semibold tabular-nums">
-              {session.overallScore}
-              <span className="text-sm font-normal text-muted-foreground">/ 100</span>
-            </CardAction>
-          )}
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {feedback ? (
-            <>
-              <Progress value={session.overallScore ?? 0} aria-label="Overall interview score" />
-              {feedback.summary && <p className="text-sm">{feedback.summary}</p>}
-            </>
+            <div className="grid items-center gap-5 md:grid-cols-2">
+              <div className="space-y-4 md:order-last">
+                {session.overallScore !== null && (
+                  <div>
+                    <h3 className="font-medium">Overall score</h3>
+                    <p className="mt-1 flex items-baseline gap-2 tabular-nums">
+                      <span className="text-5xl font-semibold tracking-tight text-primary">{session.overallScore}</span>
+                      <span className="text-lg text-muted-foreground">/ 100</span>
+                    </p>
+                  </div>
+                )}
+                {feedback.summary && <p className="text-sm leading-relaxed">{feedback.summary}</p>}
+                <p className="text-xs text-muted-foreground">
+                  The radar chart shows each skill out of 100 before weighting.
+                </p>
+              </div>
+              <ScoreRadar scores={feedback.scores} />
+            </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              There was not enough speech to score this interview fairly. Try a longer session and answer each
-              question out loud in a few sentences.
+              Scoring needs at least {MIN_WORDS_FOR_ANALYSIS} words from your answers. Try answering each question in a few sentences.
             </p>
           )}
         </CardContent>
@@ -177,9 +195,10 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
       {feedback && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">How you did</CardTitle>
+            <CardTitle className="text-base">How your score adds up</CardTitle>
             <CardDescription>
-              Scored from your transcript and the delivery measurements below. Accent is never scored.
+              {feedback.scores.knowledge && "Each bar shows points earned out of the points available for that skill. The total is rounded to the nearest whole number. "}
+              Delivery confidence reflects pace, pauses, fillers and directness. Accent is never scored.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -187,16 +206,21 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
               {ANALYSIS_DIMENSIONS.map((dimension) => {
                 const item = feedback.scores[dimension];
                 if (!item) return null;
+                const possible = feedback.scores.knowledge ? SCORE_WEIGHTS[dimension] : 20;
+                const points = (item.score * possible) / 100;
+                const largest = feedback.scores.knowledge ? Math.max(...Object.values(SCORE_WEIGHTS)) : 20;
                 return (
                   <li key={dimension} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-medium">
-                        {DIMENSION_LABEL[dimension]}
-                        {feedback.scores.knowledge && <span className="text-muted-foreground"> · {SCORE_WEIGHTS[dimension]}%</span>}
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                      <span className="font-medium">{DIMENSION_LABEL[dimension]}</span>
+                      <span className="tabular-nums">
+                        {points} / {possible} points
                       </span>
-                      <span className="tabular-nums">{item.score}/100</span>
                     </div>
-                    <Progress value={item.score} aria-label={`${DIMENSION_LABEL[dimension]} score`} />
+                    <div className="h-2.5 overflow-hidden rounded-sm bg-border/60"
+                      style={{ width: `${(possible / largest) * 100}%` }} aria-hidden="true">
+                      <div className="h-full" style={{ backgroundColor: SCORE_COLOR[dimension], width: `${item.score}%` }} />
+                    </div>
                     {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}
                   </li>
                 );
@@ -210,12 +234,13 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Delivery measurements</CardTitle>
-            <CardDescription>Measured by Plato from your microphone and transcript, not by the AI.</CardDescription>
+            <CardDescription>Based on your microphone activity and the transcript.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-6">
+            <DeliveryCharts transcript={session.transcript} pauseShare={metrics.pauseShare} />
             <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {metricTiles(metrics).map((tile) => (
-                <div key={tile.label} className="rounded-lg border p-3">
+                <div key={tile.label} className="rounded-lg bg-muted p-3">
                   <dt className="text-xs text-muted-foreground">{tile.label}</dt>
                   <dd className="text-lg font-semibold tabular-nums">{tile.value}</dd>
                   <dd className="text-xs text-muted-foreground">{tile.hint}</dd>
@@ -236,12 +261,12 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="grid gap-3 sm:grid-cols-2">
-              <List title="Strengths" values={feedback.strengths} />
-              <List title="Improve next time" values={feedback.improvements} />
+              <List tone="strength" title="Strengths" values={feedback.strengths} />
+              <List tone="practice" title="Improve next time" values={feedback.improvements} />
             </div>
             {feedback.betterPhrasing.length > 0 && (
-              <div className="rounded-lg border p-3">
-                <p className="text-xs font-medium text-muted-foreground">Stronger ways to say it</p>
+              <div className="rounded-lg bg-secondary p-3">
+                <p className="font-medium text-secondary-foreground">Stronger ways to say it</p>
                 <ul className="mt-2 flex flex-col gap-2">
                   {feedback.betterPhrasing.map((item) => (
                     <li key={item.said} className="flex flex-wrap items-center gap-2 text-sm">
@@ -261,7 +286,7 @@ export function VoiceResults({ session }: { session: SessionDetail }) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <SparklesIcon className="size-4" />
+              <SparklesIcon className="size-4 text-primary" />
               What to practise next
             </CardTitle>
             <CardDescription>

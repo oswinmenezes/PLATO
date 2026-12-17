@@ -9,6 +9,7 @@ import { requireStudent } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/time";
 import { getInterviewSession } from "@/modules/interviews";
+import { englishTranscriptAction } from "../actions";
 import { VoiceResults } from "./voice-results";
 import { VoiceSession } from "./voice-session";
 
@@ -39,7 +40,10 @@ export default async function InterviewDetailPage({
           </Button>
         }
       />
-      {session.status === "completed" ? <VoiceResults session={session} /> : <VoiceSession session={session} />}
+      {session.status === "completed" ? <VoiceResults session={session} /> : (
+        // Keep the action in Next's manifest for tabs running the old caption client.
+        <VoiceSession session={session} legacyCaptionAction={englishTranscriptAction} />
+      )}
     </>
   );
 }

@@ -120,6 +120,15 @@ export async function getLiveConnectionAction(input: {
   };
 }
 
+// Open tabs from the previous release still call this action before showing
+// captions. Return only the caller's own text, without a model or DB round trip.
+// Current clients render the Live stream directly.
+export async function englishTranscriptAction(sessionId: string, texts: string[]): Promise<string[]> {
+  if (!z.guid().safeParse(sessionId).success) return [];
+  const batch = z.array(z.string().max(4000)).max(12).safeParse(texts);
+  return batch.success ? batch.data : [];
+}
+
 /** Transcript checkpoint while the interview runs. */
 export async function saveTranscriptAction(input: { sessionId: string; transcript: unknown }): Promise<boolean> {
   const viewer = await asStudent();
@@ -167,7 +176,11 @@ export async function finishVoiceInterviewAction(input: {
   let score: number | null = null;
   let suggestions: ReturnType<typeof suggestionsFromAnalysis> = [];
   if (metrics.words >= MIN_WORDS_FOR_ANALYSIS) {
-    const topics = await listInterviewTopics(supabase);
+    // Preserve the last answer even if scoring times out or the tab closes.
+    const [, topics] = await Promise.all([
+      saveTranscriptCheckpoint(supabase, viewer.userId, session.id, transcript),
+      listInterviewTopics(supabase),
+    ]);
     const analysed = await analyzeVoiceInterview({
       request: {
         interviewType: session.interviewType as InterviewType,
@@ -179,10 +192,7 @@ export async function finishVoiceInterviewAction(input: {
       metrics,
       topics,
     });
-    if (!analysed.ok) {
-      await saveTranscriptCheckpoint(supabase, viewer.userId, session.id, transcript);
-      return { ok: false, message: analysed.message };
-    }
+    if (!analysed.ok) return { ok: false, message: analysed.message };
     feedback = analysed.data;
     score = overallScore(feedback.scores);
     suggestions = suggestionsFromAnalysis(feedback, metrics);

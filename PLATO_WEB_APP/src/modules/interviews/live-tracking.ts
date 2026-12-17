@@ -35,6 +35,7 @@ export class TranscriptBuilder {
       last.text += text;
     } else if (
       // Recognition of the answer can arrive just after the interviewer starts replying.
+      this.interviewerOpen &&
       last?.role === "interviewer" &&
       previous?.role === "candidate" &&
       atMs - last.atMs < LATE_INPUT_MS
@@ -51,6 +52,7 @@ export class TranscriptBuilder {
     this.interviewerOpen = false;
   }
 
+  /** Use the same speech recognition text for live captions, checkpoints and scoring. */
   snapshot(): TranscriptEntry[] {
     return this.entries
       .map((entry) => ({
@@ -65,6 +67,44 @@ export class TranscriptBuilder {
 
 const CHUNK_MS = 100;
 const LONG_PAUSE_MS = 2000;
+
+export const ANSWER_GRACE_SECONDS = 4;
+
+/** Start on the first unmuted listening frame after the question finishes.
+ * A backlog of microphone packets must never fast-forward the deadline. */
+export class AnswerWarning {
+  private state: "idle" | "waiting" | "warning" | "warned" = "idle";
+  private listeningSince: number | null = null;
+
+  questionFinished() {
+    this.state = this.state === "warning" ? "warned" : "waiting";
+    this.listeningSince = null;
+  }
+
+  reset() {
+    this.state = "idle";
+    this.listeningSince = null;
+  }
+
+  pause() {
+    this.listeningSince = null;
+  }
+
+  onChunk(voiced: boolean, nowMs: number): "warn" | "skip" | null {
+    if (voiced) this.reset();
+    if (this.state !== "waiting" && this.state !== "warned") return null;
+    this.listeningSince ??= nowMs;
+    const silentMs = nowMs - this.listeningSince;
+    if (this.state === "warned") {
+      if (silentMs < 8_000) return null;
+      this.reset();
+      return "skip";
+    }
+    if (silentMs < ANSWER_GRACE_SECONDS * 1000) return null;
+    this.state = "warning";
+    return "warn";
+  }
+}
 
 /** Measures each spoken answer from 100 ms microphone loudness readings. */
 export class DeliveryTracker {
@@ -82,12 +122,12 @@ export class DeliveryTracker {
 
   /** One 100 ms chunk. Chunks while the interviewer is speaking are ignored. */
   onChunk(rms: number, nowMs: number, interviewerSpeaking: boolean) {
-    if (interviewerSpeaking) return;
+    if (interviewerSpeaking) return false;
     const voiced = rms > Math.max(0.012, this.noiseFloor * 2.5);
     if (!voiced) {
       this.noiseFloor = this.noiseFloor * 0.95 + Math.min(rms, 0.05) * 0.05;
       if (this.current) this.current.silentRun += CHUNK_MS;
-      return;
+      return false;
     }
     if (!this.current) {
       this.current = {
@@ -105,6 +145,7 @@ export class DeliveryTracker {
     turn.silentRun = 0;
     turn.speakingMs += CHUNK_MS;
     if (turn.levels.length < 6000) turn.levels.push(Math.min(1, rms));
+    return true;
   }
 
   /** The interviewer started talking: the candidate's answer is over. */
