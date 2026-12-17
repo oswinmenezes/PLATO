@@ -1,3 +1,4 @@
+import { TestAppDownload } from "@/components/test-app-download";
 import { ClipboardCheckIcon, HistoryIcon, TrophyIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,6 +53,7 @@ export default async function QuizzesPage() {
           <CardDescription>
             These questions are curated and reviewed, but none is a predicted test question. Scored tests still run
             in the Test App. Plato uses practice scores only to suggest what to revise.
+            <TestAppDownload />
           </CardDescription>
         </CardHeader>
       </Card>

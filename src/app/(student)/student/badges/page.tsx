@@ -1,3 +1,4 @@
+import { TestAppDownload } from "@/components/test-app-download";
 import {
   BrainIcon,
   BracesIcon,
@@ -82,8 +83,9 @@ export default async function BadgesPage() {
         <MonitorIcon />
         <AlertTitle>Skill badge tests run in the Plato Test App</AlertTitle>
         <AlertDescription>
-          Each badge is earned by passing a timed MCQ test in the Plato Test App for Windows, which is coming soon. Apply now and
+          Each badge is earned by passing a timed MCQ test in the Plato Test App for Windows. Apply now and
           we&apos;ll notify you when your test opens. Passing the related topic checks on the roadmap is the best preparation.
+          <TestAppDownload />
         </AlertDescription>
       </Alert>
 
