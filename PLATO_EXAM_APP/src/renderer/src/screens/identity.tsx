@@ -26,7 +26,7 @@ import type { LockedFace } from '@shared/types'
 
 /** Stricter than the live threshold: blocking someone from re-entry must be a confident match. */
 const REENTRY_THRESHOLD = 0.45
-/** Seconds between a successful registration and moving on to the rules. */
+/** Seconds between a successful registration and moving on to the assessment. */
 const AUTO_ADVANCE_SEC = 3
 
 /** True once `condition` has held continuously for `ms`. */
@@ -106,7 +106,7 @@ export function IdentityScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [steady])
 
-  // After registration, continue to the rules automatically. Retake cancels it.
+  // After registration, continue to the assessment automatically. Retake cancels it.
   const [countdown, setCountdown] = useState<number | null>(null)
   const verifiedRef = useRef(onVerified)
   verifiedRef.current = onVerified
@@ -128,7 +128,7 @@ export function IdentityScreen({
 
   return (
     <StepShell
-      step={2}
+      step={3}
       title="Identity verification"
       description="Your face is registered now and checked continuously throughout the assessment."
       footer={
@@ -136,7 +136,7 @@ export function IdentityScreen({
           <FooterStatus icon={phase === 'done' ? CheckCircle2 : error ? CircleAlert : ScanFace}>
             {phase === 'done'
               ? countdown !== null
-                ? `Identity registered. Continuing to the rules in ${countdown} s…`
+                ? `Identity registered. Continuing to the assessment in ${countdown} s…`
                 : 'Identity registered.'
               : phase === 'capturing'
                 ? 'Capturing reference samples. Hold still.'
@@ -221,7 +221,7 @@ export function IdentityScreen({
                   </dd>
                 </dl>
                 <Button size="lg" className="w-full" onClick={onVerified}>
-                  Next: rules
+                  Begin assessment
                   {countdown !== null && <span className="font-mono opacity-70">({countdown})</span>}
                   <ArrowRight />
                 </Button>

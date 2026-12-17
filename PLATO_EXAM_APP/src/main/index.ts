@@ -1,3 +1,4 @@
+import { listenForLaunch, registerDesktop } from './desktop'
 import {
   app,
   BrowserWindow,
@@ -59,6 +60,7 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 let win: BrowserWindow | null = null
+listenForLaunch(() => win?.webContents.send('desktop:launch'))
 let store: SessionStore
 let allowQuit = false
 let activeSession: { examId: string; candidateId: string } | null = null
@@ -143,10 +145,10 @@ function createWindow() {
   const { width, height } = screen.getPrimaryDisplay().bounds
 
   win = new BrowserWindow({
-    width: WINDOWED ? 1440 : width,
-    height: WINDOWED ? 900 : height,
-    minWidth: 1100,
-    minHeight: 700,
+    width: WINDOWED ? Math.min(1440, width) : width,
+    height: WINDOWED ? Math.min(900, height) : height,
+    minWidth: WINDOWED ? Math.min(960, width) : 0,
+    minHeight: WINDOWED ? Math.min(600, height) : 0,
     show: false,
     backgroundColor: '#ffffff',
     title: 'Plato',
@@ -175,7 +177,15 @@ function createWindow() {
   // Blocks screenshots / screen recording of the exam window (Windows & macOS).
   win.setContentProtection(true)
 
+  // Fit the three exam columns in the available logical pixels on scaled displays.
+  const fitContent = () => {
+    if (!win || win.isDestroyed()) return
+    const [w, h] = win.getContentSize()
+    if (w && h) win.webContents.setZoomFactor(Math.min(1, w / 1200, h / 740))
+  }
+  win.on('resize', fitContent)
   win.once('ready-to-show', () => {
+    fitContent()
     win?.show()
     win?.focus()
     for (const delay of [50, 300, 1000]) setTimeout(enforceFullScreen, delay)
@@ -302,7 +312,7 @@ function registerIpc() {
   ipcMain.handle('plato:is-fullscreen', (e) => (fromMain(e) && win ? WINDOWED || win.isFullScreen() : false))
 
   ipcMain.handle('plato:quit', (e) => {
-    if (!fromMain(e)) return
+    if (!fromMain(e) || activeSession) return
     allowQuit = true
     app.quit()
   })
@@ -347,6 +357,7 @@ app.whenReady().then(async () => {
 
   serveRenderer()
   registerIpc()
+  registerDesktop(e => e.sender === win?.webContents, () => !!activeSession)
   createWindow()
   if (!WINDOWED) registerGlobalShortcuts()
 

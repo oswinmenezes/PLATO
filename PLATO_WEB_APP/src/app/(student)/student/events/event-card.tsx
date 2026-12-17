@@ -1,3 +1,4 @@
+import { Launch } from "./[id]/launch";
 import { MapPinIcon, MonitorIcon, UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { EventKindBadge, RegisteredBadge } from "@/components/event-badges";
@@ -42,7 +43,9 @@ export function EventCard({ event, tz, now }: { event: EventListing; tz: string;
         <Button asChild variant="outline" size="sm">
           <Link href={`/student/events/${event.id}`} aria-label={`View details for ${event.title}`}>Details</Link>
         </Button>
-        {event.registered ? (
+        {event.registered && phase === "live" && event.kind === "mcq_contest" ? (
+          <Launch id={event.id} starts={event.starts_at} ends={event.ends_at} />
+        ) : event.registered ? (
           <span className="text-sm font-medium">{phase === "cancelled" ? "Cancelled" : "Registered"}</span>
         ) : phase === "registration_open" && left !== 0 ? (
           <RegistrationButton eventId={event.id} registered={false} canRegister canCancel={false} full={false} />

@@ -38,6 +38,7 @@ export default async function QuizzesPage() {
 
   return (
     <>
+      <Link href="/student/events#setup" className="text-sm underline">Taking a proctored quiz? Set up the Plato Exam App</Link>
       <PageHeader
         title="Aptitude quizzes"
         description="Short practice sets you can start any time. Retake as often as you like."

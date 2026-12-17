@@ -193,7 +193,7 @@ export function SystemCheckScreen({
 
   return (
     <StepShell
-      step={1}
+      step={2}
       title="System check"
       description="We verify your equipment and surroundings before you begin."
       footer={

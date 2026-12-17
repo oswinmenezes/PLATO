@@ -17,6 +17,7 @@ export type EventSummary = Pick<
 >;
 
 export type StudentEvent = EventSummary & {
+  stay_minutes: number;
   registered: boolean;
   result: { rank: number | null; score: number | null; remarks: string | null } | null;
 };
@@ -25,18 +26,20 @@ const COLUMNS =
   "id, title, description, kind, owner_type, mode, location, join_url, starts_at, ends_at, registration_closes_at, capacity, registered_count, status, results_published_at";
 
 /** Keep results, descriptions and meeting links on the event pages. */
-export async function listCalendarEvents(supabase: Client, userId: string) {
+export async function listCalendarEvents(supabase: Client, userId: string, upcomingOnly = false) {
+  const calendar = supabase.from("events")
+    .select("id, title, status, mode, kind, owner_type, location, starts_at, ends_at, registration_closes_at")
+    .order("starts_at").limit(300);
+  if (upcomingOnly) calendar.gte("ends_at", new Date().toISOString());
   const [events, regs] = await Promise.all([
-    supabase.from("events")
-      .select("id, title, status, mode, location, starts_at, registration_closes_at")
-      .order("starts_at").limit(300),
+    calendar,
     supabase.from("event_registrations").select("event_id").eq("student_id", userId).eq("status", "registered"),
   ]);
   const registered = new Set((regs.data ?? []).map(r => r.event_id));
   return (events.data ?? []).map(e => ({ ...e, registered: registered.has(e.id) }));
 }
 
-export type EventListing = Omit<StudentEvent, "join_url" | "result" | "results_published_at">;
+export type EventListing = Omit<StudentEvent, "stay_minutes" | "join_url" | "result" | "results_published_at">;
 
 /** Page through all visible events in a stable order, including those beyond the API row cap. */
 export async function listEventsForStudent(supabase: Client, userId: string): Promise<EventListing[]> {
@@ -61,13 +64,14 @@ export async function listEventsForStudent(supabase: Client, userId: string): Pr
 
 export async function getEventForStudent(supabase: Client, userId: string, id: string): Promise<StudentEvent | null> {
   const [event, reg, result] = await Promise.all([
-    supabase.from("events").select(COLUMNS).eq("id", id).maybeSingle(),
+    supabase.from("events").select("*").eq("id", id).maybeSingle(),
     supabase.from("event_registrations").select("status").eq("event_id", id).eq("student_id", userId).maybeSingle(),
     supabase.from("event_results").select("rank, score, remarks").eq("event_id", id).eq("student_id", userId).maybeSingle(),
   ]);
   if (!event.data) return null;
   return {
     ...event.data,
+    stay_minutes: event.data.stay_minutes ?? 0,
     registered: reg.data?.status === "registered",
     result: result.data
       ? { rank: result.data.rank, score: result.data.score === null ? null : Number(result.data.score), remarks: result.data.remarks }
@@ -142,6 +146,9 @@ export async function getManagedEvent(
 
 function toColumns(input: EventFormInput, tz: string) {
   return {
+    ...(input.kind === "mcq_contest" && {
+      stay_minutes: input.submission === "end" ? -1 : input.submission === "minimum" ? input.minutes! : 0,
+    }),
     title: input.title,
     description: input.description,
     kind: input.kind,
@@ -170,25 +177,37 @@ export async function createPlatformEvent(
   return { ok: true, id: data.id };
 }
 
-/** Organization-owned events (assessments or listings). */
+/** Save the assessment and its answer key together under the organizer's RLS policies. */
 export async function createOrgEvent(
   supabase: Client,
-  orgId: string,
+  ownerId: string,
   input: EventFormInput,
   tz: string,
+  owner: "org" | "company",
+  questions: EventQuestion[],
 ): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
-  const { data, error } = await supabase
-    .from("events")
-    .insert({
-      ...toColumns(input, tz),
-      owner_type: "org",
-      owner_id: orgId,
-      status: input.intent === "publish" ? "published" : "draft",
-    })
-    .select("id")
-    .single();
-  if (error || !data) return { ok: false, message: "Could not create the event." };
-  return { ok: true, id: data.id };
+  const details = {
+    ...toColumns(input, tz),
+    owner_type: owner,
+    owner_id: ownerId,
+    status: input.intent === "publish" ? "published" : "draft",
+  };
+  const assessment = input.kind === "mcq_contest";
+  const {data, error} = assessment
+    ? await supabase.rpc("create_assessment_event", {details, questions})
+    : await supabase.from("events").insert(details).select("id").single();
+
+  if (error || !data) {
+    if (error?.code === "42501")
+      return {ok:false, message:"Only approved staff can create events for this account."};
+    if (assessment && ["PGRST202","PGRST204","PGRST205","42703","42P01"].includes(error?.code ?? ""))
+      return {ok:false, message:"Assessment setup is incomplete. Ask the platform administrator to apply the event questions and desktop assessment migrations."};
+    if (error?.code === "23514" || error?.code === "22023")
+      return {ok:false, message:"Check the event times, submission limit and correct answers."};
+    console.error("Event creation failed", error?.code);
+    return {ok:false, message:"Could not save the event. Check the connection and try again."};
+  }
+  return { ok: true, id: assessment ? data : data.id };
 }
 
 export type EventQuestion = {
@@ -275,7 +294,7 @@ export async function publishResults(supabase: Client, eventId: string): Promise
   const { error } = await supabase
     .from("events")
     .update({ results_published_at: new Date().toISOString() })
-    .eq("id", eventId);
+    .eq("id", eventId).select("id").single();
   if (error) {
     return {
       ok: false,

@@ -10,6 +10,10 @@ const listen = (channel: string, cb: (...args: never[]) => void) => {
 }
 
 const api: PlatoApi = {
+  onLaunch: (cb) => listen('desktop:launch', cb),
+  openTest: () => ipcRenderer.invoke('desktop:request', 'open'),
+  beginTest: () => ipcRenderer.invoke('desktop:request', 'start'),
+  syncTest: (op, answers) => ipcRenderer.invoke('desktop:request', op, answers),
   getEnvironment: () => ipcRenderer.invoke('plato:env'),
   checkEligibility: (examId, candidateId) => ipcRenderer.invoke('plato:eligibility', examId, candidateId),
   getLockedFaces: (examId) => ipcRenderer.invoke('plato:locked-faces', examId),

@@ -1,6 +1,17 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowLeft, ArrowRight, Bookmark, ChevronRight, Clock, DoorOpen, Eye, ListChecks, Send, ShieldAlert } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  ChevronRight,
+  Clock,
+  DoorOpen,
+  Eye,
+  ListChecks,
+  Send,
+  ShieldAlert
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -35,7 +46,16 @@ import { ProctorPanel } from './proctor-panel'
 
 type Value = string | string[] | null
 export type FinalStatus = Exclude<SessionStatus, 'in_progress'>
-export type Finalize = (status: FinalStatus, reason?: string) => Promise<{ result: ExamResult; resultPath?: string } | null>
+export type Finalize = (
+  status: FinalStatus,
+  reason?: string
+) => Promise<{ result: ExamResult; resultPath?: string } | null>
+
+function choices(answers: Record<string, Value>) {
+  return Object.fromEntries(
+    Object.entries(answers).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+  )
+}
 
 const LETTERS = 'ABCDEFGHIJ'
 /** Question body and its action bar share one column so their edges line up. */
@@ -62,7 +82,7 @@ function Countdown({ deadline, onExpire }: { deadline: number; onExpire: () => v
   return (
     <div
       className={cn(
-        'flex h-8 items-center gap-2 rounded-md border px-3 font-mono text-sm font-medium tabular transition-colors',
+        'flex h-10 items-center gap-2 rounded-md border px-3 font-mono text-sm font-medium tabular transition-colors',
         low && 'border-foreground bg-foreground text-background'
       )}
     >
@@ -84,7 +104,15 @@ const STATUS_LABEL: Record<Status, string> = {
 }
 
 /** Square tile used in the navigator and its legend. */
-function StatusTile({ status, className, children }: { status: Status; className?: string; children?: React.ReactNode }) {
+function StatusTile({
+  status,
+  className,
+  children
+}: {
+  status: Status
+  className?: string
+  children?: React.ReactNode
+}) {
   return (
     <span
       className={cn(
@@ -120,7 +148,7 @@ const Navigator = memo(function Navigator({
   flagged: Record<string, boolean>
   onJump: (i: number) => void
   onReview: () => void
-  onLeave: () => void
+  onLeave?: () => void
 }) {
   const statuses = questions.map((q) => statusOf(isAnswered(answers[q.id]), !!flagged[q.id]))
   const count = (...s: Status[]) => statuses.filter((x) => s.includes(x)).length
@@ -186,14 +214,12 @@ const Navigator = memo(function Navigator({
           <ListChecks />
           Review &amp; submit
         </Button>
-        <Button
-          variant="ghost"
-          className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
-          onClick={onLeave}
-        >
-          <DoorOpen />
-          Leave exam
-        </Button>
+        {onLeave && (
+          <Button variant="ghost" className="w-full text-red-600 hover:bg-red-50 hover:text-red-700" onClick={onLeave}>
+            <DoorOpen />
+            Leave exam
+          </Button>
+        )}
       </div>
     </aside>
   )
@@ -242,7 +268,7 @@ const ReviewView = memo(function ReviewView({
             key={key}
             onClick={() => setFilter(key)}
             className={cn(
-              'flex h-8 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors',
+              'flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors',
               filter === key ? 'bg-foreground text-background' : 'hover:text-foreground'
             )}
           >
@@ -326,7 +352,9 @@ const QuestionView = memo(function QuestionView({
                 className="flex cursor-pointer items-center gap-4 rounded-lg border p-4 font-normal transition-colors hover:bg-accent/60 has-data-[state=checked]:border-foreground has-data-[state=checked]:bg-accent/60"
               >
                 <RadioGroupItem value={String(i)} id={`${q.id}-${i}`} />
-                <span className="grid size-6 shrink-0 place-items-center rounded border font-mono text-xs">{LETTERS[i]}</span>
+                <span className="grid size-6 shrink-0 place-items-center rounded border font-mono text-xs">
+                  {LETTERS[i]}
+                </span>
                 <span className="text-[15px]">{opt}</span>
               </Label>
             ))}
@@ -349,7 +377,9 @@ const QuestionView = memo(function QuestionView({
                     checked={checked}
                     onCheckedChange={(c) => onToggle(q.id, String(i), c === true)}
                   />
-                  <span className="grid size-6 shrink-0 place-items-center rounded border font-mono text-xs">{LETTERS[i]}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded border font-mono text-xs">
+                    {LETTERS[i]}
+                  </span>
                   <span className="text-[15px]">{opt}</span>
                 </Label>
               )
@@ -414,7 +444,33 @@ export function ExamScreen({
 
   const questions = exam.questions
   const q = questions[current]
-  const deadline = startedAt + exam.durationMin * 60_000
+  const deadline = exam.remote?.deadline ?? startedAt + exam.durationMin * 60_000
+  const unlock = exam.remote?.unlock ?? startedAt
+  const [now, setNow] = useState(Date.now)
+  const [sync, setSync] = useState('')
+  const locked = now < unlock || now >= deadline
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (!exam.remote || !Object.keys(answers).length) return
+    let cancelled = false
+    let retry: ReturnType<typeof setTimeout>
+    async function save() {
+      if (doneRef.current || Date.now() >= deadline) return
+      setSync('Saving…')
+      const res = await window.plato.syncTest('save', choices(answers))
+      if (cancelled || doneRef.current) return
+      setSync(res.error ? 'Unsaved · retrying' : 'Saved')
+      if (res.error) retry = setTimeout(save, 3000)
+    }
+    void save()
+    return () => {
+      cancelled = true
+      clearTimeout(retry)
+    }
+  }, [exam.remote, answers, deadline])
   const incidents = state?.incidents ?? []
   const paused = incidents.length > 0
   const warningCount = state?.events.length ?? 0
@@ -426,11 +482,25 @@ export function ExamScreen({
       if (doneRef.current) return null
       doneRef.current = true
       const a = answersRef.current
+      let confirmed = false
+      if (exam.remote) {
+        const res = await window.plato.syncTest('submit', choices(a))
+        confirmed = !!res.submitted
+        if (!confirmed && status !== 'expired') {
+          doneRef.current = false
+          setSubmitting(false)
+          setConfirmSubmit(false)
+          setConfirmLeave(false)
+          toast.error(res.error ?? 'Submission not confirmed. Try again.')
+          return null
+        }
+      }
       const f = flaggedRef.current
       const events = p.monitor?.getState().events ?? []
       p.monitor?.stop()
       const result: ExamResult = {
         examId: exam.id,
+        confirmed: exam.remote ? confirmed : undefined,
         examTitle: exam.title,
         candidateId: candidate.id,
         candidateName: candidate.name,
@@ -459,15 +529,21 @@ export function ExamScreen({
 
   const finish = useCallback(
     async (status: FinalStatus, reason?: string) => {
+      if (doneRef.current) return
       setSubmitting(true)
-      const out = await finalize(status, reason)
       toast.dismiss()
-      if (out) onFinished(out.result, out.resultPath)
+      const out = await finalize(status, reason)
+      if (out) {
+        onFinished(out.result, out.resultPath)
+        if (status === 'exited' && out.result.confirmed) await window.plato.quit()
+      }
     },
     [finalize, onFinished]
   )
 
-  const onExpire = useCallback(() => void finish('expired', 'Time limit reached'), [finish])
+  const onExpire = useCallback(() => {
+    if (!submitting) void finish('expired', 'Time limit reached')
+  }, [finish, submitting])
 
   // Announce each new incident.
   const seen = useRef(0)
@@ -497,15 +573,42 @@ export function ExamScreen({
   }, [])
   const onReview = useCallback(() => setReviewing(true), [])
   const onLeave = useCallback(() => setConfirmLeave(true), [])
+  const exitLock = !exam.remote
+    ? undefined
+    : submitting
+      ? 'Waiting for submission confirmation.'
+      : unlock === deadline
+        ? 'Stay until automatic submission at the scheduled end.'
+        : locked
+          ? `You can submit and exit in ${formatClock(unlock - now)}.`
+          : paused
+            ? 'Resolve the proctoring warning to submit and exit.'
+            : undefined
   const isLast = current === questions.length - 1
   const marked = !!flagged[q.id]
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar title={exam.title} subtitle={`${candidate.name} · ${candidate.id}`} onExit={onExit}>
+      <TopBar
+        title={exam.title}
+        subtitle={`${candidate.name} · ${candidate.id}`}
+        onExit={exam.remote ? onLeave : onExit}
+        exitLock={exitLock}
+      >
+        {sync && <span className="text-xs">{sync}</span>}
+        <Button className="h-10" disabled={locked || paused || submitting} onClick={() => setConfirmSubmit(true)}>
+          <Send />
+          {submitting
+            ? 'Submitting…'
+            : unlock === deadline
+              ? 'Auto-submit at end'
+              : locked
+                ? `Submit in ${formatClock(unlock - now)}`
+                : 'Submit'}
+        </Button>
         <div
           className={cn(
-            'flex h-8 items-center gap-2 rounded-md border px-3 text-xs font-medium',
+            'flex h-10 items-center gap-2 rounded-md border px-3 text-xs font-medium',
             warningCount > 0 && 'border-red-200 bg-red-50 text-red-700'
           )}
         >
@@ -514,7 +617,6 @@ export function ExamScreen({
           {warningCount === 1 ? 'warning' : 'warnings'}
         </div>
         <Countdown deadline={deadline} onExpire={onExpire} />
-        <Separator orientation="vertical" className="h-6!" />
       </TopBar>
 
       {/* Explicit minmax(0,1fr) rows keep every column inside the window, so the action bar is always visible. */}
@@ -528,7 +630,7 @@ export function ExamScreen({
             flagged={flagged}
             onJump={onJump}
             onReview={onReview}
-            onLeave={onLeave}
+            onLeave={exam.remote ? undefined : onLeave}
           />
 
           <main className="flex min-h-0 min-w-0 flex-col">
@@ -560,15 +662,21 @@ export function ExamScreen({
                     Back to questions
                   </Button>
                   <div className="ml-auto flex items-center gap-3">
+                    {!exam.remote && (
+                      <Button
+                        variant="ghost"
+                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                        onClick={onLeave}
+                      >
+                        <DoorOpen />
+                        Leave exam
+                      </Button>
+                    )}
                     <Button
-                      variant="ghost"
-                      className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                      onClick={onLeave}
+                      className="h-10"
+                      disabled={locked || paused || submitting}
+                      onClick={() => setConfirmSubmit(true)}
                     >
-                      <DoorOpen />
-                      Leave exam
-                    </Button>
-                    <Button onClick={() => setConfirmSubmit(true)}>
                       <Send />
                       Submit assessment
                     </Button>
@@ -584,7 +692,10 @@ export function ExamScreen({
                     variant="outline"
                     aria-pressed={marked}
                     onClick={() => setFlagged((f) => ({ ...f, [q.id]: !f[q.id] }))}
-                    className={cn(marked && 'border-violet-500 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800')}
+                    className={cn(
+                      marked &&
+                        'border-violet-500 bg-violet-50 text-violet-700 hover:bg-violet-100 hover:text-violet-800'
+                    )}
                   >
                     <Bookmark className={cn(marked && 'fill-violet-600 text-violet-600')} />
                     {marked ? 'Marked for review' : 'Mark for review'}
@@ -633,7 +744,10 @@ export function ExamScreen({
         )}
       </div>
 
-      <AlertDialog open={confirmSubmit} onOpenChange={setConfirmSubmit}>
+      {submitting && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-background/95">Submitting assessment…</div>
+      )}
+      <AlertDialog open={confirmSubmit && !submitting} onOpenChange={setConfirmSubmit}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia>
@@ -655,7 +769,7 @@ export function ExamScreen({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={submitting}>Keep working</AlertDialogCancel>
             <AlertDialogAction
-              disabled={submitting || paused}
+              disabled={submitting || paused || locked}
               onClick={(e) => {
                 e.preventDefault()
                 void finish('submitted')
@@ -667,29 +781,29 @@ export function ExamScreen({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={confirmLeave} onOpenChange={(o) => !submitting && setConfirmLeave(o)}>
+      <AlertDialog open={confirmLeave && !submitting} onOpenChange={(o) => !submitting && setConfirmLeave(o)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogMedia>
               <DoorOpen />
             </AlertDialogMedia>
-            <AlertDialogTitle>Leave the assessment?</AlertDialogTitle>
+            <AlertDialogTitle>{exam.remote ? 'Submit and exit Plato?' : 'Leave the assessment?'}</AlertDialogTitle>
             <AlertDialogDescription>
-              Your attempt ends now and the {answeredCount} {answeredCount === 1 ? 'answer' : 'answers'} you have given so
-              far are submitted as they are. You cannot rejoin this assessment.
+              Your attempt ends now and the {answeredCount} {answeredCount === 1 ? 'answer' : 'answers'} you have given
+              so far are submitted as they are. You cannot rejoin this assessment.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={submitting}>Stay</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              disabled={submitting}
+              disabled={submitting || (!!exam.remote && (paused || locked))}
               onClick={(e) => {
                 e.preventDefault()
                 void finish('exited', 'Candidate left the assessment')
               }}
             >
-              Leave exam
+              {exam.remote ? 'Submit and exit' : 'Leave exam'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

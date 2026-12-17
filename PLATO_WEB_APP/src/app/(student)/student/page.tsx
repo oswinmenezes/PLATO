@@ -1,3 +1,4 @@
+import { Launch } from "./events/[id]/launch";
 import { StudyDayRefresh } from "./study-day-refresh";
 import {
   ArrowRightIcon,
@@ -40,11 +41,16 @@ export default async function StudentDashboard() {
   const today = utcToZonedLocal(new Date().toISOString(), tz).slice(0, 10);
   const [{ jobs, applications, academics: a, collegeName }, events, xp, checklist, coding] = await Promise.all([
     getStudentSchedule(supabase, viewer.userId),
-    listCalendarEvents(supabase, viewer.userId),
+    listCalendarEvents(supabase, viewer.userId, true),
     getXpSummary(supabase),
     buildStudentChecklist(supabase, viewer.userId, today, getActiveRoadmap(supabase, viewer.userId)),
     getCodingProfiles(supabase, viewer.userId),
   ]);
+  const now = new Date().toISOString();
+  const upcoming = events
+    .filter(e => e.status === "published" && (e.registered || Date.parse(e.registration_closes_at) > Date.parse(now)))
+    .sort((a,b) => Number(b.registered) - Number(a.registered))
+    .slice(0,4);
   const openJobs = jobs.filter((j) => !j.applied);
   const eligibleOpen = openJobs.filter((j) => j.eligible);
   const activeApps = applications.filter((a) => !["selected", "rejected", "withdrawn"].includes(a.status));
@@ -63,6 +69,27 @@ export default async function StudentDashboard() {
           </div>
         }
       />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Events & assessments</CardTitle>
+          <CardAction><Link className="text-sm underline" href="/student/events#setup">App setup & downloads</Link></CardAction>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {upcoming.map(e => <div key={e.id} className="flex flex-wrap items-center justify-between gap-2">
+            <div><p className="font-medium">{e.title}</p>
+            <p className="text-sm text-muted-foreground">{formatDateTime(e.starts_at,tz)} · {e.owner_type === "company" ? "Company" : e.owner_type === "org" ? "Organization" : "Plato"}{e.registered && " · Registered"}</p></div>
+            {e.registered && e.kind === "mcq_contest" && Date.parse(e.starts_at) <= Date.parse(now) ? (
+              <Launch id={e.id} starts={e.starts_at} ends={e.ends_at} />
+            ) : (
+              <Button asChild size="sm" variant={e.registered ? "default" : "outline"}>
+                <Link href={`/student/events/${e.id}`}>{e.registered ? "View event" : "View & register"}</Link>
+              </Button>
+            )}
+          </div>)}
+          <Link href="/student/events" className="text-sm underline">Browse all events</Link>
+        </CardContent>
+      </Card>
 
       {/* 1. Today's work comes first, built from the saved planner plan. */}
       <StudyDayRefresh today={today} tz={tz} />

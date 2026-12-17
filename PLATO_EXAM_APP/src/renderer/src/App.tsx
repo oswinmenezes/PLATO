@@ -13,7 +13,7 @@ import { RulesScreen } from '@/screens/rules'
 import { ExamScreen, type Finalize } from '@/screens/exam/exam'
 import { ResultScreen } from '@/screens/result'
 import { LockedScreen, type LockReason } from '@/screens/locked'
-import type { Exam } from '@/data/exams'
+import { DEFAULT_PROCTORING, STANDARD_RULES, type Exam } from '@/data/exams'
 import type { EnvironmentInfo, ExamResult } from '@shared/types'
 
 type Stage = 'login' | 'dashboard' | 'system' | 'identity' | 'rules' | 'exam' | 'done' | 'locked'
@@ -69,9 +69,24 @@ function SecureFlow({
 }) {
   const p = useProctor()
 
+  const [liveExam, setLiveExam] = useState(exam)
+  const busy = useRef(false)
   const begin = useCallback(async (): Promise<string | null> => {
     const enrollment = p.enrollment
     if (!enrollment || !p.monitor) return 'Your identity has not been verified yet.'
+    if (exam.remote) {
+      const check = await window.plato.checkEligibility(exam.id, candidate.id)
+      if (!check.allowed) return 'This assessment is locked on this device.'
+      const data = await window.plato.beginTest()
+      if ('error' in data) return data.error
+      if (!data.questions?.length) return 'No questions available. Contact the organizer.'
+      const offset = Date.now() - Date.parse(data.now)
+      setLiveExam({
+        ...exam,
+        remote: { ...exam.remote, unlock: Date.parse(data.unlock) + offset, deadline: Date.parse(data.ends) + offset },
+        questions: data.questions.map((q) => ({ ...q, type: 'single', points: 1, answer: -1 }))
+      })
+    }
     const now = Date.now()
     const res = await window.plato.startSession({
       examId: exam.id,
@@ -99,7 +114,7 @@ function SecureFlow({
   if (stage === 'exam') {
     return (
       <ExamScreen
-        exam={exam}
+        exam={liveExam}
         candidate={candidate}
         startedAt={startedAt}
         finalizeRef={finalizeRef}
@@ -111,12 +126,8 @@ function SecureFlow({
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar
-        title={exam.title}
-        subtitle={`${candidate.name} · ${candidate.id}`}
-        onExit={onExit}
-      >
-        {stage !== 'done' && (
+      <TopBar title={exam.title} subtitle={`${candidate.name} · ${candidate.id}`} onExit={onExit}>
+        {stage !== 'done' && !exam.remote && (
           <Button variant="ghost" onClick={onBack}>
             <ArrowLeft />
             Back to assessments
@@ -131,18 +142,36 @@ function SecureFlow({
           <IdentityScreen
             candidate={candidate}
             exam={exam}
-            onVerified={() => setStage('rules')}
+            onVerified={async () => {
+              if (busy.current) return
+              busy.current = true
+              try {
+                const error = await begin()
+                if (error) toast.error(error)
+              } finally {
+                busy.current = false
+              }
+            }}
             onDuplicate={(m) => {
               p.shutdown()
               onLock({ kind: 'face', matchedId: m.candidateId, status: m.status })
             }}
           />
         )}
-        {stage === 'rules' && <RulesScreen exam={exam} onStart={begin} />}
+        {stage === 'rules' && (
+          <RulesScreen
+            exam={exam}
+            onStart={async () => {
+              setStage('system')
+              return null
+            }}
+          />
+        )}
         {stage === 'done' && result && (
           <ResultScreen
             result={result.result}
             resultPath={result.path}
+            remote={!!exam.remote}
             showScore={exam.showScore}
             onClose={onBack}
           />
@@ -170,6 +199,65 @@ export default function App() {
     void window.plato.getEnvironment().then(setEnv)
   }, [])
 
+  const [checkingLaunch, setCheckingLaunch] = useState(true)
+  const [launchError, setLaunchError] = useState('')
+  const checking = useRef(false)
+  const openTest = useCallback(async () => {
+    if (!['login', 'dashboard', 'done', 'locked'].includes(stageRef.current)) return
+    if (checking.current) return
+    checking.current = true
+    setCheckingLaunch(true)
+    setLaunchError('')
+    const info = await window.plato
+      .openTest()
+      .catch(() => ({ error: 'Could not open this test. Return to your event and try again.' }))
+    checking.current = false
+    setCheckingLaunch(false)
+    if (!info) return
+    if ('error' in info) {
+      setLaunchError(info.error)
+      setStage('login')
+      return
+    }
+    const opensAt = Date.parse(info.opens)
+    const closesAt = Date.parse(info.ends)
+    const policy =
+      info.stay === -1
+        ? 'Stay until the scheduled end. Early submission is disabled.'
+        : info.stay
+          ? `You may submit and leave after ${info.stay} minutes or at the scheduled end, whichever comes first.`
+          : 'You may submit and leave whenever you finish.'
+    setCandidate(info.candidate)
+    setResult(null)
+    setExitOpen(false)
+    setExam({
+      id: info.id,
+      title: info.title,
+      code: 'MCQ',
+      subject: 'Proctored assessment · Single choice',
+      remote: { count: info.count, stay: info.stay },
+      opensAt,
+      closesAt,
+      durationMin: Math.round((closesAt - opensAt) / 60000),
+      showScore: false,
+      instructions: [
+        policy,
+        'The latest saved answers are submitted automatically at the deadline. Each correct answer earns one point.',
+        info.description,
+        ...STANDARD_RULES
+      ].filter(Boolean),
+      questions: [],
+      proctoring: DEFAULT_PROCTORING
+    })
+    setStage('rules')
+  }, [])
+  useEffect(() => {
+    const launch = () => void openTest()
+    const off = window.plato.onLaunch(launch)
+    launch()
+    return off
+  }, [openTest])
+
   // Global integrity guards: no copy/paste, context menu or drag-and-drop.
   useEffect(() => {
     const block = (e: Event) => e.preventDefault()
@@ -185,9 +273,11 @@ export default function App() {
     }
   }, [])
 
-  const exitContext: ExitContext = stage === 'exam' ? 'exam' : stage === 'done' || stage === 'locked' ? 'finished' : 'pre-exam'
+  const exitContext: ExitContext =
+    stage === 'exam' ? 'exam' : stage === 'done' || stage === 'locked' ? 'finished' : 'pre-exam'
 
   const confirmExit = async () => {
+    if (stageRef.current === 'exam' && exam?.remote) return
     setExiting(true)
     try {
       if (stageRef.current === 'exam') await finalizeRef.current?.('exited', 'Candidate exited the assessment')
@@ -202,21 +292,29 @@ export default function App() {
   }, [])
 
   const onFinished = useCallback((r: ExamResult, path?: string) => {
+    setExitOpen(false)
     setResult({ result: r, path })
     setStage('done')
   }, [])
 
   const openExit = useCallback(() => setExitOpen(true), [])
 
-  if (!env) {
+  if (!env || checkingLaunch) {
     return (
       <div className="grid h-full place-items-center">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+        <div className="flex items-center gap-3">
+          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          Opening Plato…
+        </div>
       </div>
     )
   }
 
   const toDashboard = () => {
+    if (exam?.remote) {
+      void window.plato.quit()
+      return
+    }
     setExam(null)
     setLock(null)
     setResult(null)
@@ -230,6 +328,8 @@ export default function App() {
         <TopBar onExit={openExit} />
         <div className="min-h-0 flex-1">
           <LoginScreen
+            launchError={launchError}
+            onClose={openExit}
             initial={candidate}
             onContinue={(c) => {
               setCandidate(c)
@@ -249,11 +349,15 @@ export default function App() {
             onStart={(e) => {
               setExam(e)
               setResult(null)
-              setStage('system')
+              setStage('rules')
             }}
             onLocked={(e, eligibility) => {
               setExam(e)
-              lockOut(eligibility.tampered || !eligibility.record ? { kind: 'tampered' } : { kind: 'record', record: eligibility.record })
+              lockOut(
+                eligibility.tampered || !eligibility.record
+                  ? { kind: 'tampered' }
+                  : { kind: 'record', record: eligibility.record }
+              )
             }}
             onSignOut={() => {
               setCandidate(null)
@@ -274,7 +378,7 @@ export default function App() {
     )
   } else {
     body = (
-      <ProctorProvider config={exam.proctoring}>
+      <ProctorProvider key={exam.id} config={exam.proctoring}>
         <MonitorGuards />
         <SecureFlow
           env={env}
@@ -299,7 +403,7 @@ export default function App() {
     <>
       {body}
       <ExitDialog
-        open={exitOpen}
+        open={exitOpen && !(stage === 'exam' && exam?.remote)}
         onOpenChange={(o) => !exiting && setExitOpen(o)}
         context={exitContext}
         onConfirm={confirmExit}

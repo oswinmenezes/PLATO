@@ -1,6 +1,6 @@
 "use client";
 
-import { PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useActionState, useState } from "react";
 import { TextAreaField, TextField } from "@/components/form-field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,6 +33,8 @@ export type OrgEventFormDefaults = {
   startsAt?: string;
   endsAt?: string;
   registrationClosesAt?: string;
+  submission?: string;
+  minutes?: string;
   capacity?: string;
 };
 
@@ -65,6 +67,7 @@ export function OrgEventForm({
   const v = (k: keyof OrgEventFormDefaults) => state.values?.[k] ?? defaults[k] ?? "";
   const [mode, setMode] = useState(v("mode") || "online");
   const [kind, setKind] = useState(v("kind") || "other");
+  const [submission, setSubmission] = useState(v("submission") || "anytime");
   const [questions, setQuestions] = useState<MCQ[]>(initialQuestions.length ? initialQuestions : [emptyQuestion()]);
 
   function setQ(i: number, patch: Partial<MCQ>) {
@@ -80,15 +83,26 @@ export function OrgEventForm({
   }
 
   const questionsPayload = kind === "mcq_contest"
-    ? JSON.stringify(questions.filter((q) => q.prompt.trim()).map((q) => ({
+    ? JSON.stringify(questions.filter((q) => q.prompt.trim() || q.options.some((o) => o.trim())).map((q) => ({
         prompt: q.prompt,
         options: q.options.map((o) => o.trim()).filter(Boolean),
-        correctIndex: q.correctIndex,
+        correctIndex: q.options[q.correctIndex]?.trim() ? q.options.slice(0, q.correctIndex).filter(o => o.trim()).length : -1,
       })))
     : "[]";
 
   return (
-    <form action={formAction} noValidate>
+    <form
+      action={formAction}
+      noValidate
+      onResetCapture={(event) => {
+        // React resets the form even when the action returns validation errors.
+        // Keep uploads and stop Radix from restoring the original type and mode.
+        event.preventDefault();
+        event.stopPropagation();
+      }}
+    >
+      <input type="hidden" name="kind" value={kind} />
+      <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="questionsJson" value={questionsPayload} />
       <FieldGroup>
         {state.message && (
@@ -104,7 +118,7 @@ export function OrgEventForm({
 
         <FieldSet>
           <FieldLegend variant="label">Type</FieldLegend>
-          <RadioGroup name="kind" value={kind} onValueChange={setKind} className="grid gap-2 sm:grid-cols-2">
+          <RadioGroup value={kind} onValueChange={setKind} className="grid gap-2 sm:grid-cols-2">
             {KINDS.map((k) => (
               <FieldLabel key={k.value} htmlFor={`kind-${k.value}`}>
                 <Field orientation="horizontal">
@@ -142,7 +156,7 @@ export function OrgEventForm({
 
         <FieldSet>
           <FieldLegend variant="label">Where</FieldLegend>
-          <RadioGroup name="mode" value={mode} onValueChange={setMode} className="flex gap-6">
+          <RadioGroup value={mode} onValueChange={setMode} className="flex gap-6">
             {["online", "offline"].map((m) => (
               <Field key={m} orientation="horizontal" className="w-fit">
                 <RadioGroupItem value={m} id={`mode-${m}`} />
@@ -162,18 +176,33 @@ export function OrgEventForm({
         {kind === "mcq_contest" && (
           <>
             <FieldSeparator />
+            <FieldSet>
+              <Label htmlFor="submission">When can students submit and leave?</Label>
+              <select id="submission" name="submission" className="rounded-md border bg-background p-2 text-sm"
+                value={submission} onChange={e => setSubmission(e.target.value)}>
+                <option value="anytime">Any time after starting</option>
+                <option value="minimum">After a minimum time</option>
+                <option value="end">Only at the scheduled end</option>
+              </select>
+              {submission === "minimum" && <TextField name="minutes" label="Minimum minutes after starting"
+                inputMode="numeric" defaultValue={v("minutes")} error={err.minutes} />}
+              <p className="text-sm text-muted-foreground">The app stays in full screen until submission. At the scheduled end, the last saved answers are submitted automatically, even for late starts.</p>
+            </FieldSet>
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">MCQ questions</CardTitle>
                 <CardDescription>
-                  Add questions manually, or upload a PDF (we’ll try to extract MCQ questions from it). For manual entry, fill the question, options, and select the correct answer.
+                  Enter questions and select each correct answer. To import a PDF, leave the manual questions blank.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-5">
                 <div className="grid gap-2">
                   <Label htmlFor="questionsPdf">Upload questions PDF (optional)</Label>
                   <Input id="questionsPdf" name="questionsPdf" type="file" accept="application/pdf" />
-                  <p className="text-xs text-muted-foreground">PDF with MCQs (Q, options A–D, Answer). If parsing fails, add questions manually below.</p>
+                  <p className="text-xs text-muted-foreground">
+                    Use a PDF with selectable text (up to 5 MB). Number each question and include the answer, for example
+                    “Q1. What is 2 + 2? A) 3 B) 4 Answer: B”.
+                  </p>
                 </div>
 
                 <div className="flex flex-col gap-4">
@@ -194,11 +223,11 @@ export function OrgEventForm({
                         <div className="grid gap-2 sm:grid-cols-2">
                           {q.options.map((opt, oi) => (
                             <div key={oi} className="grid gap-1.5">
-                              <Label htmlFor={`q-${qi}-o-${oi}`} className="flex items-center gap-2">
+                              <Label className="flex items-center gap-2">
                                 <input type="radio" name={`q-${qi}-correct`} checked={q.correctIndex === oi} onChange={() => setQ(qi, { correctIndex: oi })} />
                                 Option {String.fromCharCode(65 + oi)} {q.correctIndex === oi ? "(correct)" : ""}
                               </Label>
-                              <Input id={`q-${qi}-o-${oi}`} value={opt} onChange={(e) => setOpt(qi, oi, e.target.value)} placeholder={`Option ${String.fromCharCode(65 + oi)}`} />
+                              <Input id={`q-${qi}-o-${oi}`} aria-label={`Option ${String.fromCharCode(65 + oi)} text`} value={opt} onChange={(e) => setOpt(qi, oi, e.target.value)} placeholder={`Option ${String.fromCharCode(65 + oi)}`} />
                             </div>
                           ))}
                         </div>
@@ -218,6 +247,11 @@ export function OrgEventForm({
           </>
         )}
 
+        {state.status === "error" && (
+          <p role="alert" className="text-sm text-destructive">
+            {state.message || Object.values(err)[0] || "Check the highlighted fields."}
+          </p>
+        )}
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           {isDraft && (
             <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>

@@ -48,3 +48,5 @@ supabase/.branches
 
 # Local sample files for manual testing
 /test-data/
+/public/downloads/plato-local-linux.tar.gz
+/public/downloads/plato-local-*.zip

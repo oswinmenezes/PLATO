@@ -1,10 +1,13 @@
+import { eventPhase } from "@/modules/events/state";
+import { PublishAssessment } from "@/components/publish-assessment";
+import { publishCompanyResultsAction } from "../actions";
 import { ArrowLeftIcon, TrophyIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/dashboard-shell";
 import { EventKindBadge } from "@/components/event-badges";
-import { ReportDownloadButton, AssessmentAnalyticsSection } from "@/components/talent-insights";
+import { ReportDownloadButton } from "@/components/talent-insights";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,7 +15,7 @@ import { requireCompanyStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/time";
 import { getManagedEvent } from "@/modules/events/service";
-import { eventPhase } from "@/modules/events/state";
+
 
 export const metadata: Metadata = { title: "Event · Company · PLATO" };
 
@@ -25,6 +28,7 @@ export default async function CompanyEventDetailPage({ params }: { params: Promi
   const { event, participants } = data;
   const tz = viewer.timezone;
   const phase = eventPhase(event);
+
 
   const ranked = [...participants].sort((a, b) => {
     const ar = a.result?.rank ?? Number.POSITIVE_INFINITY;
@@ -49,8 +53,10 @@ export default async function CompanyEventDetailPage({ params }: { params: Promi
         description={`${event.registered_count} registered · ${formatDateTime(event.starts_at, tz)}`}
         actions={<div className="flex items-center gap-2"><EventKindBadge kind={event.kind} /><ReportDownloadButton targetId="event-report" label="Download PDF" /></div>}
       />
+      {event.kind === "mcq_contest" && phase === "ended" && !event.results_published_at && (
+        <PublishAssessment action={publishCompanyResultsAction.bind(null, event.id)} />
+      )}
       <div id="event-report" className="flex flex-col gap-6">
-        {event.kind === "mcq_contest" && <AssessmentAnalyticsSection data={{ pass: 312, fail: 148, absent: 40, scoreBins: [], collegePerformance: [], topicAccuracy: [], funnel: [], leaderboard: [] }} />}
 
         <Card>
           <CardHeader>
