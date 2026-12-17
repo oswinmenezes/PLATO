@@ -23,7 +23,7 @@ import type { Exam } from '@/data/exams'
 
 const MONITORED = [
   [ScanFace, 'Face presence', 'Stay in frame at all times'],
-  [UserCheck, 'Identity', 'Matched to your registered face'],
+  [UserCheck, 'Identity', 'Compared to your check-in photo'],
   [Users, 'Other people', 'Anyone else in view pauses the exam'],
   [Smartphone, 'Phones & devices', 'Visible devices pause the exam'],
   [Mic, 'Voice & noise', 'Sound above the limit pauses the exam'],
@@ -48,17 +48,19 @@ export function RulesScreen({ exam, onStart }: { exam: Exam; onStart: () => Prom
 
   return (
     <StepShell
-      step={3}
+      step={1}
       title="Before you begin"
       description="Read the rules carefully. They are enforced automatically."
       footer={
         <>
           <FooterStatus icon={Clock}>
-            The {exam.durationMin}-minute timer starts as soon as you begin and does not stop.
+            {exam.remote
+              ? `Closes ${new Date(exam.closesAt).toLocaleString()} even if paused.`
+              : `The ${exam.durationMin}-minute timer starts after verification.`}
           </FooterStatus>
           <Button size="lg" disabled={!agreed || busy} onClick={start}>
             {busy ? <Loader2 className="animate-spin" /> : null}
-            Begin assessment
+            Check my system
             {!busy && <ArrowRight />}
           </Button>
         </>
@@ -69,13 +71,18 @@ export function RulesScreen({ exam, onStart }: { exam: Exam; onStart: () => Prom
           <Card className="gap-5">
             <CardHeader>
               <CardDescription>{exam.subject}</CardDescription>
+              {exam.remote && (
+                <p className="text-sm">
+                  {new Date(exam.opensAt).toLocaleString()} – {new Date(exam.closesAt).toLocaleString()}
+                </p>
+              )}
               <CardTitle className="text-2xl tracking-tight">{exam.title}</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-3 gap-3">
               {[
-                [Clock, `${exam.durationMin} min`, 'Duration'],
-                [FileText, `${exam.questions.length}`, 'Questions'],
-                [Target, `${points}`, 'Total points']
+                [Clock, `${exam.durationMin} min`, exam.remote ? 'Test window' : 'Duration'],
+                [FileText, `${exam.remote?.count ?? exam.questions.length}`, 'Questions'],
+                [Target, `${exam.remote?.count ?? points}`, 'Total points']
               ].map(([Icon, value, label]) => {
                 const I = Icon as typeof Clock
                 return (
@@ -101,7 +108,7 @@ export function RulesScreen({ exam, onStart }: { exam: Exam; onStart: () => Prom
               <CardContent>
                 <ol className="space-y-3">
                   {exam.instructions.map((rule, i) => (
-                    <li key={rule} className="flex gap-3 text-sm">
+                    <li key={i} className="flex gap-3 whitespace-pre-line wrap-anywhere text-sm">
                       <span className="grid size-5 shrink-0 place-items-center rounded-full border font-mono text-[10px]">
                         {i + 1}
                       </span>
@@ -137,14 +144,16 @@ export function RulesScreen({ exam, onStart }: { exam: Exam; onStart: () => Prom
 
         <Card className="sticky top-0 gap-5">
           <CardHeader>
-            <CardTitle>Ready to start</CardTitle>
-            <CardDescription>Confirm you understand the rules to enable the start button.</CardDescription>
+            <CardTitle>Monitoring consent</CardTitle>
+            <CardDescription>After system checks, successful face verification starts your attempt.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert>
               <Lock />
               <AlertTitle>One attempt only</AlertTitle>
-              <AlertDescription>Once started, exiting Plato ends your attempt. You will not be able to rejoin.</AlertDescription>
+              <AlertDescription>
+                Once started, exiting Plato ends your attempt. You will not be able to rejoin.
+              </AlertDescription>
             </Alert>
             <Label
               htmlFor="agree"
@@ -161,7 +170,7 @@ export function RulesScreen({ exam, onStart }: { exam: Exam; onStart: () => Prom
             )}
             <Button size="lg" className="w-full" disabled={!agreed || busy} onClick={start}>
               {busy ? <Loader2 className="animate-spin" /> : null}
-              Start quiz
+              Continue to system check
               {!busy && <ArrowRight />}
             </Button>
           </CardContent>

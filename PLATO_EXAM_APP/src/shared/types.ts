@@ -45,6 +45,7 @@ export interface AnswerRecord {
 }
 
 export interface ExamResult {
+  confirmed?: boolean
   examId: string
   examTitle: string
   candidateId: string
@@ -70,15 +71,7 @@ export interface EnvironmentInfo {
 
 /** What a device attached to an external port appears to be. */
 export type DeviceKind =
-  | 'phone'
-  | 'storage'
-  | 'display'
-  | 'network'
-  | 'audio'
-  | 'camera'
-  | 'input'
-  | 'wireless'
-  | 'other'
+  'phone' | 'storage' | 'display' | 'network' | 'audio' | 'camera' | 'input' | 'wireless' | 'other'
 
 export interface ExternalDevice {
   /** Stable while the device stays plugged in. */
@@ -116,7 +109,28 @@ export interface EndSessionPayload {
   result?: ExamResult
 }
 
+export type DesktopInfo = {
+  candidate: { id: string; name: string }
+  id: string
+  title: string
+  description: string
+  count: number
+  opens: string
+  ends: string
+  stay: number
+}
+export type DesktopStart = {
+  questions: { id: string; prompt: string; options: string[] }[]
+  now: string
+  unlock: string
+  ends: string
+}
 export interface PlatoApi {
+  onLaunch(cb: () => void): () => void
+  openTest(): Promise<DesktopInfo | { error: string } | null>
+  beginTest(): Promise<DesktopStart | { error: string }>
+  syncTest(op: 'save' | 'submit', answers: Record<string, string>): Promise<{ error?: string; submitted?: boolean }>
+
   getEnvironment(): Promise<EnvironmentInfo>
   checkEligibility(examId: string, candidateId: string): Promise<EligibilityResult>
   getLockedFaces(examId: string): Promise<LockedFace[]>

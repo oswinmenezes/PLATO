@@ -389,6 +389,7 @@ export type Database = {
       }
       events: {
         Row: {
+          stay_minutes: number
           capacity: number | null
           created_at: string
           created_by: string | null
@@ -412,6 +413,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          stay_minutes?: number
           capacity?: number | null
           created_at?: string
           created_by?: string | null
@@ -435,6 +437,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          stay_minutes?: number
           capacity?: number | null
           created_at?: string
           created_by?: string | null
@@ -1969,6 +1972,8 @@ export type Database = {
         Returns: Json
       }
       regenerate_join_code: { Args: { p_record: string }; Returns: Json }
+      create_assessment_event: { Args: { details: Json; questions: Json }; Returns: string }
+      desktop_exam: { Args: { op: string; credential: string; payload: Json }; Returns: Json }
       register_for_event: { Args: { p_event_id: string }; Returns: Json }
       request_ip: { Args: never; Returns: unknown }
       review_verification_document: {
