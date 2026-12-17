@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { EyeOffIcon, UserSearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -39,19 +41,7 @@ const EMPTY_METRIC: Partial<Record<Metric, string>> = {
   github_stars: "Link and verify your GitHub profile to join the stars board.",
 };
 
-export default async function LeaderboardPage({ searchParams }: PageProps<"/student/leaderboard">) {
-  const sp = await searchParams;
-  const board = (BOARDS as readonly string[]).includes(String(sp.board)) ? (sp.board as Board) : "overall";
-  const metric = (METRICS as readonly string[]).includes(String(sp.metric)) ? (sp.metric as Metric) : "xp";
-  const viewer = await requireStudent();
-  const supabase = await createClient();
-  const [summary, rows, visible] = await Promise.all([
-    getXpSummary(supabase),
-    getLeaderboard(supabase, board, metric),
-    getLeaderboardVisibility(supabase, viewer.userId),
-  ]);
-  const progress = levelProgress(summary.xp);
-
+export default function LeaderboardPage({ searchParams }: PageProps<"/student/leaderboard">) {
   return (
     <>
       <PageHeader
@@ -67,6 +57,27 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/stud
         }
       />
 
+      <Suspense fallback={<Skeleton className="h-36" aria-label="Loading your progress" />}>
+        <StudentProgress />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-24" aria-label="Loading filters" />}>
+        <FilteredBoard searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function StudentProgress() {
+  const viewer = await requireStudent();
+  const supabase = await createClient();
+  const [summary, visible] = await Promise.all([
+    getXpSummary(supabase),
+    getLeaderboardVisibility(supabase, viewer.userId),
+  ]);
+  const progress = levelProgress(summary.xp);
+
+  return (
+    <>
       <Card>
         <CardContent className="flex flex-col gap-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -112,9 +123,29 @@ export default async function LeaderboardPage({ searchParams }: PageProps<"/stud
           </AlertDescription>
         </Alert>
       )}
-
-      <BoardControls board={board} metric={metric} />
-      <BoardList rows={rows} metric={metric} emptyText={EMPTY_METRIC[metric] ?? EMPTY[board]} />
     </>
   );
+}
+
+async function FilteredBoard({ searchParams }: Pick<PageProps<"/student/leaderboard">, "searchParams">) {
+  const sp = await searchParams;
+  const board = (BOARDS as readonly string[]).includes(String(sp.board)) ? (sp.board as Board) : "overall";
+  const metric = (METRICS as readonly string[]).includes(String(sp.metric)) ? (sp.metric as Metric) : "xp";
+  return (
+    <>
+      <BoardControls board={board} metric={metric} />
+      <Suspense
+        key={board + "/" + metric}
+        fallback={<Skeleton className="h-48" role="status" aria-label="Loading rankings" />}
+      >
+        <Rankings board={board} metric={metric} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Rankings({ board, metric }: { board: Board; metric: Metric }) {
+  await requireStudent();
+  const rows = await getLeaderboard(await createClient(), board, metric);
+  return <BoardList rows={rows} metric={metric} emptyText={EMPTY_METRIC[metric] ?? EMPTY[board]} />;
 }
