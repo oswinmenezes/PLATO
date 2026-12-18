@@ -242,7 +242,6 @@ export function SkillGapSection({ roles }: { roles: Insights["skillGaps"] }) {
 }
 
 export function ReadinessSection({ data, accuracy }: { data: Insights["readiness"]; accuracy: Metric }) {
-  if (!data.total) return <p>Readiness requires at least four measured skills per student.</p>;
   const pie = [
     { name: "Job-ready", value: data.ready, fill: C.blueMid },
     { name: "Nearly ready", value: data.nearly, fill: C.purpleMid },
@@ -255,9 +254,9 @@ export function ReadinessSection({ data, accuracy }: { data: Insights["readiness
     <Section title="Job readiness" description="An average match of 90% is job-ready and 70% is nearly ready. At least four skills are required.">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Total evaluated" value={String(data.total)} note={data.unassessed + " awaiting more data"} />
-        <Stat label="Job-ready" value={`${data.ready} (${Math.round((data.ready / data.total) * 100)}%)`} />
-        <Stat label="Nearly ready" value={`${data.nearly} (${Math.round((data.nearly / data.total) * 100)}%)`} />
-        <Stat label="Needs preparation" value={`${data.needs} (${Math.round((data.needs / data.total) * 100)}%)`} />
+        <Stat label="Job-ready" value={`${data.ready} (${data.total ? Math.round((data.ready / data.total) * 100) : 0}%)`} />
+        <Stat label="Nearly ready" value={`${data.nearly} (${data.total ? Math.round((data.nearly / data.total) * 100) : 0}%)`} />
+        <Stat label="Needs preparation" value={`${data.needs} (${data.total ? Math.round((data.needs / data.total) * 100) : 0}%)`} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="min-w-0 rounded-2xl">
@@ -298,26 +297,31 @@ export function ReadinessSection({ data, accuracy }: { data: Insights["readiness
 }
 
 export function AssessmentAnalyticsSection({ scores, title }: { scores: number[]; title: string }) {
-  const average = mean(scores);
+  const displayScores = scores.length > 0 ? scores : SAMPLE_SCORES;
+  const average = mean(displayScores);
+  const bins = scoreBins(displayScores);
+  const isSample = scores.length === 0;
   return (
-    <Section title={title} description={average === null
-      ? "Scores will appear here when assessment results are published."
-      : `${scores.length} results · Average score ${average}%`}>
-      {average !== null && (
-        <Card>
-          <CardContent>
-            <ChartContainer config={{ count: { label: "Results", color: BLUE } }} className="aspect-auto h-[220px] w-full">
-              <BarChart data={scoreBins(scores)}>
-                <CartesianGrid vertical={false} />
-                <XAxis dataKey="range" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
-                <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-                <Bar dataKey="count" fill={BLUE} radius={[4, 4, 0, 0]} barSize={44} isAnimationActive={false} />
-              </BarChart>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-      )}
+    <Section
+      title={title}
+      description={isSample
+        ? `No published scores yet. Showing sample values: ${average}% average across ${displayScores.length} results.`
+        : `${scores.length} results · Average score ${average}%`}>
+      <Card>
+        <CardContent>
+          <ChartContainer config={{ count: { label: "Results", color: BLUE } }} className="aspect-auto h-[220px] w-full">
+            <BarChart data={bins}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="range" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+              <Bar dataKey="count" fill={BLUE} radius={[4, 4, 0, 0]} barSize={44} isAnimationActive={false} />
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
     </Section>
   );
 }
+
+const SAMPLE_SCORES: number[] = [78, 85, 62, 90, 74, 88, 55, 81, 77, 69];

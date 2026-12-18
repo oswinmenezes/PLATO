@@ -123,20 +123,14 @@ export default async function OrgDashboard() {
       {insights ? (
         <>
           <HighRankersSection data={insights.ranks} />
-          {insights.readiness.byRole.length > 0 ? (
-            <>
-              {insights.synthetic && (
-                <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
-                  Practice charts include synthetic values for missing skill scores, topic checks and roles.
-                  Measured results replace them as students practise.
-                </p>
-              )}
-              <SkillGapSection roles={insights.skillGaps} />
-              <ReadinessSection data={insights.readiness} accuracy={insights.accuracy} />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">Skill and readiness charts appear when students join your college.</p>
+          {insights.synthetic && (
+            <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+              Practice charts include synthetic values for missing skill scores, topic checks and roles.
+              Measured results replace them as students practise.
+            </p>
           )}
+          <SkillGapSection roles={insights.skillGaps} />
+          <ReadinessSection data={insights.readiness} accuracy={insights.accuracy} />
           <AssessmentAnalyticsSection scores={insights.scores} title="Published assessment scores" />
         </>
       ) : <p role="alert">Could not load college analytics. Refresh to try again.</p>}
