@@ -130,6 +130,8 @@ function PlatformPanel({
             <PlainIconBadge label={`${site.name} account verified`}>
               <VerifiedTick />
             </PlainIconBadge>
+          ) : profile?.testMode ? (
+            <span className="text-xs text-muted-foreground">Test account</span>
           ) : profile ? (
             <UnverifiedBadge label="Not verified yet" />
           ) : null}
@@ -152,8 +154,11 @@ function PlatformPanel({
           initial={profile?.handle ?? ""}
           onSaved={() => setEditing(false)}
         />
-      ) : profile.verifiedAt ? (
-        <Verified profile={profile} tz={tz} />
+      ) : profile.verifiedAt || profile.testMode ? (
+        <>
+          <SyncedProfile profile={profile} tz={tz} />
+          {profile.testMode && <Button variant="outline" onClick={() => setEditing(true)}>Change username</Button>}
+        </>
       ) : (
         <VerifySteps profile={profile} onChange={() => setEditing(true)} />
       )}
@@ -285,7 +290,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Verified({ profile, tz }: { profile: CodingProfile; tz: string }) {
+function SyncedProfile({ profile, tz }: { profile: CodingProfile; tz: string }) {
   const { pending, run } = useAction();
   const s = profile.stats;
   const updated = profile.fetchedAt

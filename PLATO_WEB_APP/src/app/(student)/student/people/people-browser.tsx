@@ -35,6 +35,8 @@ export function PeopleBrowser({ initial, canFollow }: { initial: Directory; canF
     };
   }, [query]);
 
+  const searching = query.trim() !== searched;
+
   const clear = () => {
     request.current += 1;
     setQuery("");
@@ -79,21 +81,23 @@ export function PeopleBrowser({ initial, canFollow }: { initial: Directory; canF
 
       <div className="flex min-h-5 items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {!results
-            ? "Search unavailable"
-            : query.trim()
-              ? `${results.people.length} ${results.people.length === 1 ? "student" : "students"} ${results.more ? "shown" : "found"}`
-              : "Top students by XP. Search by name to find someone."}
+          {searching
+            ? "Searching…"
+            : !results
+              ? "Search unavailable"
+              : query.trim()
+                ? `${results.people.length} ${results.people.length === 1 ? "student" : "students"} ${results.more ? "shown" : "found"}`
+                : "Top students by XP. Search by name to find someone."}
         </span>
         {pending && <Spinner className="size-3.5" aria-label="Searching" />}
       </div>
 
-      {results ? (
+      {searching ? null : results ? (
         <PeopleList results={results.people} query={query} canFollow={canFollow} />
       ) : (
         <p role="alert">Could not load students. Try another search.</p>
       )}
-      {results?.more && (
+      {!searching && results?.more && (
         <Button
           variant="outline"
           disabled={pending || searched !== query.trim()}

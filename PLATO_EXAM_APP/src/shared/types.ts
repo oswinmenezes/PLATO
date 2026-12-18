@@ -139,6 +139,9 @@ export type Student = { id: string; name: string; timezone: string }
 
 export interface PlatoApi {
   signIn(email: string, password: string): Promise<Student | AccountError>
+  googleSignIn(): Promise<{ ok: true } | AccountError>
+  onOAuth(cb: (tokens: { accessToken: string; refreshToken: string }) => void): () => void
+  completeOAuth(tokens: { accessToken: string; refreshToken: string }): Promise<Student | AccountError>
   signOut(): Promise<void>
   listExams(): Promise<{ exams: ExamListing[]; now: number } | AccountError>
   registerExam(id: string): Promise<{ ok: true } | AccountError>
@@ -147,6 +150,8 @@ export interface PlatoApi {
   beginTest(): Promise<DesktopStart | { error: string }>
   syncTest(op: 'save' | 'submit', answers: Record<string, string>): Promise<{ error?: string; submitted?: boolean }>
 
+  setExamMode(enabled: boolean): Promise<boolean>
+  setDashboardMode(enabled: boolean): Promise<boolean>
   getEnvironment(): Promise<EnvironmentInfo>
   checkEligibility(examId: string, candidateId: string): Promise<EligibilityResult>
   getLockedFaces(examId: string): Promise<LockedFace[]>
@@ -154,6 +159,7 @@ export interface PlatoApi {
   endSession(payload: EndSessionPayload): Promise<{ ok: boolean; resultPath?: string }>
   quit(): Promise<void>
   getDevices(): Promise<DeviceReport>
+  examWindowReady(): Promise<boolean>
   isFullScreen(): Promise<boolean>
   onFocusLost(cb: () => void): () => void
   onDisplaysChanged(cb: (count: number) => void): () => void

@@ -75,6 +75,7 @@ function SecureFlow({
   const begin = useCallback(async (): Promise<string | null> => {
     const enrollment = p.enrollment
     if (!enrollment || !p.monitor) return 'Your identity has not been verified yet.'
+    if (!await window.plato.examWindowReady()) return 'Return to Plato in fullscreen before starting.'
     if (exam.remote) {
       const check = await window.plato.checkEligibility(exam.id, candidate.id)
       if (!check.allowed) return 'This assessment is locked on this device.'
@@ -163,6 +164,8 @@ function SecureFlow({
           <RulesScreen
             exam={exam}
             onStart={async () => {
+              const enabled = await window.plato.setExamMode(true)
+              if (!enabled) return 'Could not activate secure exam mode. Restart Plato and try again.'
               setStage('system')
               return null
             }}
@@ -188,6 +191,7 @@ export default function App() {
   const [student, setStudent] = useState<Student | null>(null)
   const signOut = useCallback(() => {
     void window.plato.signOut()
+    void window.plato.setDashboardMode(false)
     setStudent(null)
     setCandidate(null)
     setLaunchError('')
@@ -276,6 +280,26 @@ export default function App() {
     return off
   }, [openTest])
 
+  useEffect(() => window.plato.onOAuth(tokens => {
+    if (stageRef.current !== 'login') return
+    void window.plato.completeOAuth(tokens).then(result => {
+      if (stageRef.current !== 'login') return
+      if ('error' in result) {
+        setLaunchError(result.error)
+        setStage('login')
+      } else {
+        void window.plato.setDashboardMode(true)
+        setStudent(result)
+        setCandidate(result)
+        setStage('dashboard')
+      }
+    }).catch(() => {
+      if (stageRef.current !== 'login') return
+      setLaunchError('Google sign-in could not be completed. Please try again.')
+      setStage('login')
+    })
+  }), [])
+
   // Global integrity guards: no copy/paste, context menu or drag-and-drop.
   useEffect(() => {
     const block = (e: Event) => e.preventDefault()
@@ -329,6 +353,8 @@ export default function App() {
   }
 
   const toDashboard = () => {
+    void window.plato.setExamMode(false)
+    if (student) void window.plato.setDashboardMode(true)
     if (exam?.remote && !student) setCandidate(null)
     setExam(null)
     setLock(null)
@@ -345,11 +371,13 @@ export default function App() {
           <LoginScreen
             launchError={launchError}
             onContinue={(c) => {
+              void window.plato.setDashboardMode(true)
               setStudent(c)
               setCandidate(c)
               setStage('dashboard')
             }}
             onDemo={(c) => {
+              void window.plato.setDashboardMode(true)
               setCandidate(c)
               setStage('dashboard')
             }}

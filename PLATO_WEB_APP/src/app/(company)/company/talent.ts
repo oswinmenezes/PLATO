@@ -1,21 +1,8 @@
-export const skills = [
-  "DSA",
-  "Development",
-  "Aptitude",
-  "Technical fundamentals",
-  "Communication",
-  "Problem-solving",
-];
-export const defaults = [80, 75, 75, 80, 70, 80];
-export const roles = [
-  ["software-engineering", "Software Engineering"],
-  ["ai-ml-engineer", "AI/ML Engineering"],
-  ["cloud-engineer", "Cloud Engineering"],
-  ["devops-engineer", "DevOps Engineering"],
-];
+import { mean, readiness, round, type Metric } from "@/modules/insights/skills";
+export * from "@/modules/insights/skills";
 export const stages = ["Job-ready", "Nearly ready", "Underprepared", "Insufficiently assessed"];
-export type Metric = number | null;
 export type Student = {
+  synthetic?: boolean;
   id: string;
   name: string;
   collegeId: string | null;
@@ -30,21 +17,16 @@ export type Student = {
   badges: string[];
   saved: boolean;
 };
-export type Talent = { students: Student[]; targets: number[] | null };
+export type Talent = {
+  practiceAverages?: number[] | null;
+  practiceRows?: Array<{ role: string; skills: number[]; assessment: number; rank: number; college: string }> | null;
+  students: Student[];
+  targets: number[] | null;
+};
 export const fmt = (n: Metric, unit = "") => (n === null ? "—" : n.toLocaleString("en-US") + unit);
-export const round = (n: number) => Math.round(n * 10) / 10;
-export function mean(values: Metric[]) {
-  const known = values.filter((n) => n !== null);
-  return known.length ? round(known.reduce((a, b) => a + b, 0) / known.length) : null;
-}
 export function evaluate(s: Student, targets: number[]) {
   const score = mean(s.skills);
-  const coverage = s.skills.filter((n) => n !== null).length;
-  const match =
-    coverage < 4
-      ? null
-      : mean(s.skills.map((n, i) => (n === null ? null : Math.min(100, (100 * n) / targets[i]))));
-  const stage = match === null ? 3 : match >= 90 ? 0 : match >= 70 ? 1 : 2;
+  const { match, stage } = readiness(s, targets);
   const performance =
     score === null || s.assessment === null
       ? null
@@ -77,7 +59,7 @@ export function colleges(rows: Candidate[]) {
         totals,
         ready: totals[0],
         rate: round((100 * totals[0]) / group.length),
-        top: [100, 500, 1000].map((limit) => group.filter((s) => ranked(s, limit)).length),
+        top: [3, 5, 8].map((limit) => group.filter((s) => ranked(s, limit)).length),
         metrics: [
           average((s) => s.leetcode),
           average((s) => s.github),

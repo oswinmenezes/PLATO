@@ -5,7 +5,7 @@ import type { Database, Json } from "@/lib/supabase/database.types";
 import { normalizeCodingStats } from "./coding-stats-shape";
 import { classifyProject, parseGitHubContributions, type ProjectCategory } from "./coding-stats";
 
-type Client = SupabaseClient<any>;
+type Client = SupabaseClient<Database>;
 
 export const PLATFORMS = ["leetcode", "github"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -51,6 +51,7 @@ export type CodingProfile = {
   handle: string;
   token: string;
   verifiedAt: string | null;
+  testMode: boolean;
   fetchedAt: string | null;
   stats: LeetCodeStats | GitHubStats | null;
 };
@@ -273,18 +274,27 @@ async function fetchGitHub(handle: string): Promise<Fetched<GitHubStats>> {
 
 const fetchProfile = (platform: Platform, handle: string) => (platform === "leetcode" ? fetchLeetCode(handle) : fetchGitHub(handle));
 
-export async function getCodingProfiles(supabase: Client, userId: string): Promise<CodingProfile[]> {
-  const { data } = await supabase
-    .from("external_profiles")
-    .select("platform, handle, verify_token, verified_at, last_fetched_at, stats")
-    .eq("student_id", userId);
+export async function codingTestMode(supabase: Client) {
+  const { data } = await supabase.rpc("coding_test_mode", {});
+  return data === true;
+}
+
+export async function getCodingProfiles(supabase: Client, userId: string, testMode?: boolean): Promise<CodingProfile[]> {
+  const [testing, { data }] = await Promise.all([
+    testMode ?? codingTestMode(supabase),
+    supabase
+      .from("external_profiles")
+      .select("platform, handle, verify_token, verified_at, last_fetched_at, stats")
+      .eq("student_id", userId),
+  ]);
   return (data ?? []).map((r) => ({
     platform: r.platform as Platform,
     handle: r.handle,
     token: r.verify_token,
     verifiedAt: r.verified_at,
     fetchedAt: r.last_fetched_at,
-    stats: r.verified_at ? normalizeCodingStats(r.platform as Platform, r.stats) : null,
+    testMode: testing && !r.verified_at,
+    stats: r.verified_at || testing ? normalizeCodingStats(r.platform as Platform, r.stats) : null,
   }));
 }
 
@@ -294,7 +304,9 @@ export async function saveHandle(supabase: Client, userId: string, platform: Pla
   const { error } = await supabase
     .from("external_profiles")
     .upsert({ student_id: userId, platform, handle }, { onConflict: "student_id,platform" });
-  return error ? { ok: false, message: "Could not save that username." } : { ok: true, message: "Saved. Now add the code to your bio and verify." };
+  if (error) return { ok: false, message: "Could not save that username." };
+  if (await codingTestMode(supabase)) return refreshProfile(supabase, userId, platform);
+  return { ok: true, message: "Saved. Now add the code to your bio and verify." };
 }
 
 export async function removeProfile(supabase: Client, userId: string, platform: Platform): Promise<Result> {
@@ -346,7 +358,7 @@ export async function verifyProfile(supabase: Client, userId: string, platform: 
   return { ok: true, message: `${NAME[platform]} verified. You can remove the code from your bio now.` };
 }
 
-/** Re-fetch stats for a verified account (at most every 10 minutes). */
+/** Re-fetch stats without changing account ownership (at most every 10 minutes). */
 export async function refreshProfile(supabase: Client, userId: string, platform: Platform): Promise<Result> {
   const { data: row } = await supabase
     .from("external_profiles")
@@ -354,17 +366,20 @@ export async function refreshProfile(supabase: Client, userId: string, platform:
     .eq("student_id", userId)
     .eq("platform", platform)
     .maybeSingle();
-  if (!row?.verified_at) return { ok: false, message: "Verify the account first." };
+  if (!row || (!row.verified_at && !(await codingTestMode(supabase)))) return { ok: false, message: "Verify the account first." };
   if (row.last_fetched_at && Date.now() - new Date(row.last_fetched_at).getTime() < 10 * 60_000) {
     return { ok: false, message: "Stats were updated less than 10 minutes ago." };
   }
   const found = await fetchProfile(platform, row.handle);
   if (!found.ok) return { ok: false, message: found.reason === "not_found" ? "That account no longer exists." : UNAVAILABLE };
-  const { error } = await createAdminClient()
+  const update = createAdminClient()
     .from("external_profiles")
     .update({ stats: found.stats as unknown as Json, last_fetched_at: new Date().toISOString() })
     .eq("student_id", userId)
     .eq("platform", platform)
     .eq("handle", row.handle);
+  const { error } = await (row.verified_at
+    ? update.eq("verified_at", row.verified_at)
+    : update.is("verified_at", null));
   return error ? { ok: false, message: "Could not update stats." } : { ok: true, message: "Stats updated." };
 }

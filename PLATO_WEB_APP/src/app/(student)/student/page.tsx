@@ -1,3 +1,5 @@
+import { getPractice } from "@/modules/insights/service";
+import { skills } from "@/modules/insights/skills";
 import { Launch } from "./events/[id]/launch";
 import { StudyDayRefresh } from "./study-day-refresh";
 import {
@@ -39,12 +41,13 @@ export default async function StudentDashboard() {
 
   const tz = viewer.timezone;
   const today = utcToZonedLocal(new Date().toISOString(), tz).slice(0, 10);
-  const [{ jobs, applications, academics: a, collegeName }, events, xp, checklist, coding] = await Promise.all([
+  const [{ jobs, applications, academics: a, collegeName }, events, xp, checklist, coding, practice] = await Promise.all([
     getStudentSchedule(supabase, viewer.userId),
     listCalendarEvents(supabase, viewer.userId, true),
     getXpSummary(supabase),
     buildStudentChecklist(supabase, viewer.userId, today, getActiveRoadmap(supabase, viewer.userId)),
     getCodingProfiles(supabase, viewer.userId),
+    getPractice(supabase),
   ]);
   const now = new Date().toISOString();
   const upcoming = events
@@ -101,12 +104,39 @@ export default async function StudentDashboard() {
         planDay={checklist.planDay}
       />
 
+      {practice && practice.skills.some((v) => v !== null) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Practice skills</CardTitle>
+            <CardDescription>
+              {practice.synthetic
+                ? "Includes synthetic practice data where scores are missing. Your results replace these values as you practise."
+                : "Average mastery across your measured topics."}
+              {practice.assessment !== null && ` Topic check accuracy · ${practice.assessment}%`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+            {skills.map((name, i) => {
+              const value = practice.skills[i];
+              return (
+                <div key={name} className="grid gap-2 text-sm">
+                  <div className="flex justify-between"><span>{name}</span><span>{value == null ? "—" : value + "%"}</span></div>
+                  <div className="h-2 rounded-full bg-muted">
+                    <div className="h-full rounded-full" style={{ width: (value ?? 0) + "%", backgroundColor: ["#93c5fd", "#fdba74", "#c4b5fd"][i % 3] }} />
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+
       {/* LeetCode and GitHub activity, pinned near the top of the dashboard. */}
       <Card>
         <CardHeader>
           <CardTitle>Coding activity</CardTitle>
           <CardDescription>
-            Your verified LeetCode and GitHub activity. Open your profile to manage accounts and see projects.
+            Your LeetCode and GitHub activity. Open your profile to manage accounts and see projects.
           </CardDescription>
           <CardAction>
             <Button asChild variant="ghost" size="sm">

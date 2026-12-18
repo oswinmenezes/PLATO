@@ -40,8 +40,8 @@ export function DownloadButton({ builds }: { builds: Builds }) {
     link.href = url;
     link.download = "";
     link.click();
-    if (url.endsWith("/plato-local-linux-x64.sh")) {
-      toast("Run sh ~/Downloads/plato-local-linux-x64.sh once, then open Plato Exam from Applications.", { duration: 12000 });
+    if (url.endsWith("plato-local-linux-x64.sh")) {
+      toast("After downloading, run sh ~/Downloads/plato-local-linux-x64.sh to install or update Plato Exam.", { duration: 9000 });
     }
   }
 

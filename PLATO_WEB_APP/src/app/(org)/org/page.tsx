@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
 import { VerifiedTick } from "@/components/status-badge";
-import { OrgInterviewSection, OrgMarketSection, OrgPlacementSection } from "@/components/market-insights";
 import { AssessmentAnalyticsSection, HighRankersSection, ReadinessSection, ReportDownloadButton, SkillGapSection } from "@/components/talent-insights";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +10,7 @@ import { requireOrgStaff } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { listManagedEvents } from "@/modules/events/service";
 import { eventPhase } from "@/modules/events/state";
-import { getAssessmentInsights, getOrgInterviewInsights, getOrgMarketInsights, getOrgPlacementInsights, getPlatoRankInsights, getReadinessInsights, getRoleSkillGaps } from "@/modules/insights/service";
+import { getOrgInsights } from "@/modules/insights/service";
 import { getMyOrganization, getRoster, getStaff } from "@/modules/org/service";
 
 export const metadata: Metadata = { title: "Organization dashboard · PLATO" };
@@ -20,17 +19,11 @@ export default async function OrgDashboard() {
   const viewer = await requireOrgStaff();
   const isRegistrar = viewer.org!.role === "registrar";
   const supabase = await createClient();
-  const [org, roster, staff, market, interviews, placements, ranks, skillGaps, readiness, assessment, events] = await Promise.all([
+  const [org, roster, staff, insights, events] = await Promise.all([
     getMyOrganization(supabase, viewer.userId),
     getRoster(supabase, viewer.org!.id, isRegistrar),
     getStaff(supabase, viewer.org!.id),
-    getOrgMarketInsights(viewer.org!.id),
-    getOrgInterviewInsights(viewer.org!.id),
-    getOrgPlacementInsights(viewer.org!.id),
-    getPlatoRankInsights(viewer.org!.id),
-    getRoleSkillGaps(viewer.org!.id),
-    getReadinessInsights(viewer.org!.id),
-    getAssessmentInsights(viewer.org!.id),
+    getOrgInsights(supabase, viewer.org!.id),
     listManagedEvents(supabase),
   ]);
   const joined = roster.filter((r) => r.linked);
@@ -127,17 +120,26 @@ export default async function OrgDashboard() {
         </Card>
       </div>
 
-      <HighRankersSection data={ranks} />
-      <OrgPlacementSection data={placements} />
-      <OrgMarketSection data={market} />
-      <SkillGapSection roles={skillGaps} />
-      <ReadinessSection data={readiness} />
-      <OrgInterviewSection data={interviews} />
-      <AssessmentAnalyticsSection
-        data={assessment}
-        title="Assessment performance (your organized assessments)"
-        description="How your students performed across assessments and events organized by your organization (sample/illustrative)."
-      />
+      {insights ? (
+        <>
+          <HighRankersSection data={insights.ranks} />
+          {insights.readiness.byRole.length > 0 ? (
+            <>
+              {insights.synthetic && (
+                <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+                  Practice charts include synthetic values for missing skill scores, topic checks and roles.
+                  Measured results replace them as students practise.
+                </p>
+              )}
+              <SkillGapSection roles={insights.skillGaps} />
+              <ReadinessSection data={insights.readiness} accuracy={insights.accuracy} />
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">Skill and readiness charts appear when students join your college.</p>
+          )}
+          <AssessmentAnalyticsSection scores={insights.scores} title="Published assessment scores" />
+        </>
+      ) : <p role="alert">Could not load college analytics. Refresh to try again.</p>}
     </div>
   );
 }

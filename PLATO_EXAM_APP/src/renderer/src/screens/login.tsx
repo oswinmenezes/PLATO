@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight, Loader2, Globe2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -18,6 +18,16 @@ export function LoginScreen({ launchError, onContinue, onDemo }: {
   const [error, setError] = useState(launchError)
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState(false)
+
+  async function googleSignIn() {
+    setBusy(true)
+    setError('')
+    const result = await window.plato.googleSignIn()
+    if ('error' in result) {
+      setError(result.error)
+      setBusy(false)
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -66,6 +76,13 @@ export function LoginScreen({ launchError, onContinue, onDemo }: {
           </div>
         </>}
         {error && <p role="alert" className="text-sm font-medium">{error}</p>}
+        {!demo && <>
+          <Button type="button" variant="outline" size="lg" className="w-full" disabled={busy} onClick={() => void googleSignIn()}>
+            {busy ? <Loader2 className="animate-spin" /> : <Globe2 />}
+            Continue with Google
+          </Button>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />or use email and password<span className="h-px flex-1 bg-border" /></div>
+        </>}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? <Loader2 className="animate-spin" /> : <ArrowRight />}
           {demo ? 'Continue to demo' : 'Sign in'}

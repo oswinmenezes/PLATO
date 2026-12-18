@@ -1,36 +1,78 @@
-import { DEMO_COMPANY_CANDIDATES, DEMO_ORG_INTERVIEWS, DEMO_ORG_MARKET, DEMO_ORG_PLACEMENTS, DEMO_PLATO_RANKS, DEMO_ROLE_SKILL_GAPS, DEMO_READINESS, DEMO_ASSESSMENT } from "./market-demo";
-import type { CompanyCandidateInsights, OrgInterviewInsights, OrgMarketInsights, OrgPlacementInsights, PlatoRankInsights, RoleSkillGap, ReadinessInsights, AssessmentInsights } from "./market";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+import { defaults, mean, readiness, roles, skills, type Metric } from "./skills";
 
-const useDemo = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_SHOW_DEMO_INSIGHTS !== "0";
+export type Practice = {
+  role: string | null;
+  skills: Metric[];
+  assessment: Metric;
+  synthetic: boolean;
+};
+type College = { college: string; mine: boolean; top3: number; top5: number; total: number };
+type Report = { students: Practice[]; colleges: College[]; scores: number[] };
 
-export async function getOrgMarketInsights(_orgId: string): Promise<OrgMarketInsights | null> {
-  return useDemo ? DEMO_ORG_MARKET : null;
+function summarize(students: Practice[]) {
+  const totals = [0, 0, 0, 0];
+  for (const s of students) totals[readiness(s, defaults).stage]++;
+  const [ready, nearly, needs, unassessed] = totals;
+  return { ready, nearly, needs, unassessed, total: students.length - unassessed };
 }
 
-export async function getCompanyCandidateInsights(_companyId: string): Promise<CompanyCandidateInsights | null> {
-  return useDemo ? DEMO_COMPANY_CANDIDATES : null;
+export function buildInsights({ students, colleges, scores }: Report) {
+  const groups = new Map<string, Practice[]>();
+  for (const s of students) {
+    const role = roles.find(([slug]) => slug === s.role)?.[1] ?? "No active roadmap";
+    const group = groups.get(role) ?? [];
+    group.push(s);
+    groups.set(role, group);
+  }
+  const byRole = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const gap = (role: string, group: Practice[]) => ({
+    role,
+    rows: skills.map((skill, i) => ({
+      skill,
+      student: mean(group.map((s) => s.skills[i])),
+      requirement: defaults[i],
+    })),
+  });
+  const myCollege = colleges.find((c) => c.mine);
+  let position = 0;
+  const leaderboard = colleges.map((college, index) => {
+    if (college.top3 !== colleges[index - 1]?.top3) position = index + 1;
+    return { ...college, position };
+  });
+  return {
+    synthetic: students.some((s) => s.synthetic),
+    accuracy: mean(students.map((s) => s.assessment)),
+    readiness: {
+      ...summarize(students),
+      byRole: byRole.map(([role, group]) => ({ role, ...summarize(group) })),
+    },
+    skillGaps: [gap("All students", students), ...byRole.map(([role, group]) => gap(role, group))],
+    ranks: {
+      colleges: leaderboard,
+      bands: [myCollege?.top3 ?? 0, myCollege?.top5 ?? 0, myCollege?.total ?? 0],
+    },
+    scores,
+  };
+}
+export type Insights = ReturnType<typeof buildInsights>;
+
+type Client = SupabaseClient<Database>;
+export async function getOrgInsights(db: Client, org: string) {
+  const { data, error } = await db.rpc("dashboard_insights", { p_org: org });
+  return error || !data ? null : buildInsights(data as Report);
 }
 
-export async function getOrgInterviewInsights(_orgId: string): Promise<OrgInterviewInsights | null> {
-  return useDemo ? DEMO_ORG_INTERVIEWS : null;
+export async function getPractice(db: Client) {
+  const { data, error } = await db.rpc("dashboard_insights", {});
+  return error ? null : (data as Practice | null);
 }
 
-export async function getOrgPlacementInsights(_orgId: string): Promise<OrgPlacementInsights | null> {
-  return useDemo ? DEMO_ORG_PLACEMENTS : null;
-}
-
-export async function getPlatoRankInsights(_orgId: string): Promise<PlatoRankInsights | null> {
-  return useDemo ? DEMO_PLATO_RANKS : null;
-}
-
-export async function getRoleSkillGaps(_orgId: string): Promise<RoleSkillGap[] | null> {
-  return useDemo ? DEMO_ROLE_SKILL_GAPS : null;
-}
-
-export async function getReadinessInsights(_orgId: string): Promise<ReadinessInsights | null> {
-  return useDemo ? DEMO_READINESS : null;
-}
-
-export async function getAssessmentInsights(_orgId?: string): Promise<AssessmentInsights | null> {
-  return useDemo ? DEMO_ASSESSMENT : null;
+export function scoreBins(scores: number[]) {
+  const bins = ["0–19", "20–39", "40–59", "60–79", "80–100"].map((range) => ({ range, count: 0 }));
+  for (const score of scores) {
+    if (score >= 0 && score <= 100) bins[Math.min(4, Math.floor(score / 20))].count++;
+  }
+  return bins;
 }

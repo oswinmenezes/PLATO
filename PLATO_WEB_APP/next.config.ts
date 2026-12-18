@@ -2,6 +2,7 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["127.0.0.1"],
   // Allow multipart form overhead in addition to the 5 MB questions PDF.
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   serverExternalPackages: ["unpdf"],

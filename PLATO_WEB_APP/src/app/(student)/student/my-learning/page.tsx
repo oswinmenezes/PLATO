@@ -213,7 +213,7 @@ export default async function MyLearningPage() {
       <Card>
         <CardHeader>
           <CardTitle>Coding practice</CardTitle>
-          <CardDescription>Activity from the accounts you have linked and verified.</CardDescription>
+          <CardDescription>Activity from the accounts you have linked.</CardDescription>
           <CardAction>
             <Button asChild variant="ghost" size="sm">
               <Link href="/student/profile">Manage accounts</Link>

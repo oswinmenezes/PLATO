@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { BriefcaseBusiness, Building2, SlidersHorizontal, ChevronDown, Info } from "lucide-react";
+import { BriefcaseBusiness, Building2, SlidersHorizontal, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,15 +18,9 @@ import { colleges, defaults, evaluate, fmt, mean, ranked, roles, skills, type Ta
 import styles from "./charts.module.css";
 import { saveTargets } from "./talent-actions";
 import { Overview, Readiness, SkillCharts } from "./visuals";
-import { Candidates, PreviewSave } from "./candidates";
+import { Candidates } from "./candidates";
 
-function Benchmarks({
-  targets,
-  onPreview,
-}: {
-  targets: number[];
-  onPreview?: (values: number[]) => void;
-}) {
+function Benchmarks({ targets }: { targets: number[] }) {
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   return (
@@ -41,10 +35,7 @@ function Benchmarks({
         <DialogHeader>
           <DialogTitle>Industry benchmarks</DialogTitle>
           <DialogDescription>
-            {onPreview
-              ? "Try different targets with sample data."
-              : "Set the required proficiency for each skill across your company."}{" "}
-            Values range from 1 to 100%.
+            Set the required proficiency for each skill across your company. Values range from 1 to 100%.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -54,11 +45,7 @@ function Benchmarks({
             const form = new FormData(e.currentTarget);
             start(async () => {
               const values = skills.map((key) => Number(form.get(key)));
-              if (onPreview) {
-                onPreview(values);
-                setOpen(false);
-                toast.success("Sample benchmarks updated.");
-              } else if (await saveTargets(values)) {
+              if (await saveTargets(values)) {
                 setOpen(false);
                 toast.success("Company benchmarks saved.");
               } else toast.error("Unable to save benchmarks.");
@@ -84,9 +71,7 @@ function Benchmarks({
             Match averages the percentage of each target met, capped at 100% per skill. At least four
             measured skills are required. A match of 90% is job-ready and 70% is nearly ready.
           </p>
-          <Button disabled={pending}>
-            {pending ? "Saving…" : onPreview ? "Apply to sample" : "Save benchmarks"}
-          </Button>
+          <Button disabled={pending}>{pending ? "Saving…" : "Save benchmarks"}</Button>
         </form>
       </DialogContent>
     </Dialog>
@@ -128,29 +113,19 @@ export function Filter({
   );
 }
 
-export function Dashboard({
-  data,
-  preview,
-  shortlist = false,
-}: {
-  preview: boolean;
-  data: Talent;
-  shortlist?: boolean;
-}) {
+export function Dashboard({ data, shortlist = false }: { data: Talent; shortlist?: boolean }) {
   const [role, setRole] = useState(""),
     [college, setCollege] = useState("");
-  const [sample, setSample] = useState(data);
-  const source = preview ? sample : data;
-  const targets = source.targets ?? defaults;
-  function previewSave(id: string, saved: boolean) {
-    setSample((current) => ({
-      ...current,
-      students: current.students.map((s) => (s.id === id ? { ...s, saved } : s)),
-    }));
-  }
+  const targets = data.targets ?? defaults;
+  const sampleRows = useMemo(() => (data.practiceRows ?? []).map((row, index) => evaluate({
+    id: `practice-${index}`, name: `Sample student ${index + 1}`, collegeId: row.college, college: row.college,
+    role: row.role, rank: row.rank, leetcode: null, github: null, assessment: row.assessment,
+    mock: null, skills: row.skills, badges: [], saved: false, synthetic: true,
+  }, targets)), [data.practiceRows, targets]);
+  const chartPool = data.students.length ? data.students.map((s) => evaluate(s, targets)) : sampleRows;
   const pool = useMemo(
-    () => source.students.filter((s) => !shortlist || s.saved).map((s) => evaluate(s, targets)),
-    [source.students, targets, shortlist],
+    () => data.students.filter((s) => !shortlist || s.saved).map((s) => evaluate(s, targets)),
+    [data.students, targets, shortlist],
   );
   const choices = Array.from(
     new Map(pool.filter((s) => s.collegeId).map((s) => [s.collegeId!, s.college!])),
@@ -164,7 +139,7 @@ export function Dashboard({
     },
     { label: "Discoverable students", value: rows.length },
     { label: "Job-ready students", value: rows.filter((s) => s.stage === 0).length },
-    { label: "PLATO high rankers (top 1,000)", value: rows.filter((s) => ranked(s, 1000)).length },
+    { label: "PLATO high rankers (top 3)", value: rows.filter((s) => ranked(s, 3)).length },
     { label: "Avg. industry match", unit: "%", value: mean(rows.map((s) => s.match)) },
   ];
   return (
@@ -189,25 +164,14 @@ export function Dashboard({
             onChange={setCollege}
           />
           <Filter label="All roles" options={roles} value={role} onChange={setRole} />
-          <Benchmarks
-            targets={targets}
-            onPreview={
-              preview ? (values) => setSample((current) => ({ ...current, targets: values })) : undefined
-            }
-          />
+          <Benchmarks targets={targets} />
         </div>
       </header>
-      {preview && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-lg border bg-muted/50 px-4 py-3 text-sm"
-        >
-          <Info className="size-4 shrink-0" />
-          <p>
-            <strong>Sample data</strong> · No live data right now. These students and colleges are
-            fictional. Changes apply only to this preview.
-          </p>
-        </div>
+      {rows.some((s) => s.synthetic) && (
+        <p role="status" className="rounded-lg border bg-muted/50 p-3 text-sm">
+          Profiles marked “Practice data” include synthetic values for missing skills, roles or topic
+          checks. Use these scores for testing only.
+        </p>
       )}
       {!shortlist && (
         <>
@@ -223,51 +187,68 @@ export function Dashboard({
           </div>
           {!rows.length && (
             <p role="status" className="text-sm text-muted-foreground">
-              No students match these filters. Try another college or role.
+              {pool.length
+                ? "No students match these filters. Try another college or role."
+                : "No students have opted into recruiter discovery yet. Students can enable “Make me discoverable to recruiters” in My profile."}
             </p>
           )}
-          <Tabs defaultValue="overview" className="gap-4">
-            <TabsList variant="line" className="w-full justify-start gap-3 border-b pb-1">
-              <TabsTrigger value="overview" className="flex-none">
-                Overview
-              </TabsTrigger>
-              <TabsTrigger value="readiness" className="flex-none">
-                Readiness
-              </TabsTrigger>
-              <TabsTrigger value="skills" className="flex-none">
-                Skills
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent className={styles.charts} value="overview">
-              <Overview rows={rows} groups={groups} targets={targets} />
-            </TabsContent>
-            <TabsContent className={styles.charts} value="readiness">
-              <Readiness rows={rows} groups={groups} role={role} />
-            </TabsContent>
-            <TabsContent className={styles.charts} value="skills">
-              <SkillCharts rows={rows} targets={targets} />
-            </TabsContent>
-            <details className="text-xs leading-relaxed text-muted-foreground">
-              <summary className="w-fit cursor-pointer">How these metrics work</summary>
-              <p className="mt-2">
-                Roles follow active roadmaps. College charts require five discoverable students per
-                college in the selection. PLATO rank follows the public XP leaderboard. College
-                performance combines average measured proficiency (50%), topic check accuracy (40%) and
-                passed badges (2 points each up to 10). Both scores are required.
+          {!pool.length && sampleRows.length > 0 && (
+            <section className="grid gap-3">
+              <h2 className="font-semibold">Sample talent insights</h2>
+              <p className="text-sm text-muted-foreground">
+                This comparison uses only generated practice scores. Candidate profiles appear after
+                students opt in.
               </p>
-              <p>
-                Proficiency uses topic mastery. Verbal and HR topics estimate communication, logical
-                reasoning estimates problem-solving, and math and quantitative topics estimate aptitude.
-                Missing values are excluded from averages. Open Benchmarks to see match and readiness
-                thresholds.
-              </p>
-            </details>
-          </Tabs>
+              <Tabs defaultValue="overview" className="gap-4">
+                <TabsList variant="line"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="readiness">Readiness</TabsTrigger><TabsTrigger value="skills">Skills</TabsTrigger></TabsList>
+                <TabsContent className={styles.charts} value="overview"><Overview rows={chartPool} groups={colleges(chartPool)} targets={targets} /></TabsContent>
+                <TabsContent className={styles.charts} value="readiness"><Readiness rows={chartPool} groups={colleges(chartPool)} role="" /></TabsContent>
+                <TabsContent className={styles.charts} value="skills"><SkillCharts rows={chartPool} targets={targets} /></TabsContent>
+              </Tabs>
+            </section>
+          )}
+          {rows.length > 0 && (
+            <Tabs defaultValue="overview" className="gap-4">
+              <TabsList variant="line" className="w-full justify-start gap-3 border-b pb-1">
+                <TabsTrigger value="overview" className="flex-none">
+                  Overview
+                </TabsTrigger>
+                <TabsTrigger value="readiness" className="flex-none">
+                  Readiness
+                </TabsTrigger>
+                <TabsTrigger value="skills" className="flex-none">
+                  Skills
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent className={styles.charts} value="overview">
+                <Overview rows={rows} groups={groups} targets={targets} />
+              </TabsContent>
+              <TabsContent className={styles.charts} value="readiness">
+                <Readiness rows={rows} groups={groups} role={role} />
+              </TabsContent>
+              <TabsContent className={styles.charts} value="skills">
+                <SkillCharts rows={rows} targets={targets} />
+              </TabsContent>
+              <details className="text-xs leading-relaxed text-muted-foreground">
+                <summary className="w-fit cursor-pointer">How these metrics work</summary>
+                <p className="mt-2">
+                  Roles follow active roadmaps when available. College charts require five discoverable
+                  students per college in the selection. PLATO rank follows the public XP leaderboard.
+                  College performance combines average measured proficiency (50%), topic check accuracy
+                  (40%) and passed badges (2 points each up to 10). Both scores are required.
+                </p>
+                <p>
+                  Proficiency uses topic mastery when available. Verbal and HR topics estimate
+                  communication, logical reasoning estimates problem-solving, and math and quantitative
+                  topics estimate aptitude. Missing values are excluded from averages. Open Benchmarks to
+                  see match and readiness thresholds.
+                </p>
+              </details>
+            </Tabs>
+          )}
         </>
       )}
-      <PreviewSave.Provider value={preview ? previewSave : null}>
-        <Candidates key={JSON.stringify([college, role, targets])} rows={rows} shortlist={shortlist} />
-      </PreviewSave.Provider>
+      <Candidates key={JSON.stringify([college, role, targets])} rows={rows} shortlist={shortlist} />
     </div>
   );
 }

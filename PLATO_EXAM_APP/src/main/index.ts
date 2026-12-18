@@ -60,10 +60,14 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 let win: BrowserWindow | null = null
-listenForLaunch(() => win?.webContents.send('desktop:launch'))
+listenForLaunch(() => win?.webContents.send('desktop:launch'), tokens => {
+  win?.webContents.send('desktop:oauth', tokens)
+})
 let store: SessionStore
 let allowQuit = false
 let activeSession: { examId: string; candidateId: string } | null = null
+let examMode = false
+let dashboardMode = false
 let sleepBlocker: number | null = null
 const devices = new DeviceWatcher()
 
@@ -110,7 +114,11 @@ function registerGlobalShortcuts() {
   // bindings) cannot be captured. Focus loss is still detected and reported.
   for (const accel of GLOBAL_SHORTCUTS) {
     try {
-      globalShortcut.register(accel, () => win?.webContents.send('plato:shortcut-blocked', accel))
+      globalShortcut.register(accel, () => {
+        if (!examMode) return
+        win?.webContents.send('plato:shortcut-blocked', accel)
+        setTimeout(recoverWindow, 80)
+      })
     } catch {
       /* unsupported on this platform */
     }
@@ -121,24 +129,41 @@ function registerGlobalShortcuts() {
 // Window
 // ---------------------------------------------------------------------------
 
-function refocus() {
-  if (!win || win.isDestroyed() || WINDOWED) return
-  if (win.isMinimized()) win.restore()
-  enforceFullScreen()
-  win.show()
-  win.moveTop()
-  win.focus()
+function examWindowReady() {
+  return examMode && (WINDOWED || !!(win && !win.isDestroyed() && win.isVisible() &&
+    !win.isMinimized() && win.isFocused() && win.isKiosk() && win.isFullScreen()))
 }
 
-/**
- * Wayland compositors (Hyprland, GNOME, KDE…) can ignore a fullscreen request made before the
- * window is mapped, which leaves Plato as an ordinary window under the desktop's panels.
- * Re-assert kiosk + fullscreen once the window is visible, and whenever it drops out.
- */
-function enforceFullScreen() {
+// A shell shortcut can take focus without changing Electron's fullscreen flag.
+// Keep checking until both focus and fullscreen have actually returned.
+function recoverWindow() {
   if (!win || win.isDestroyed() || WINDOWED || allowQuit) return
+  if (!examMode) {
+    if (dashboardMode && win.isFocused() && !win.isFullScreen()) win.setFullScreen(true)
+    return
+  }
+  if (examWindowReady()) return
+  if (activeSession) win.webContents.send('plato:focus-lost')
+  if (win.isMinimized()) win.restore()
+  if (!win.isVisible()) win.show()
   if (!win.isKiosk()) win.setKiosk(true)
   if (!win.isFullScreen()) win.setFullScreen(true)
+  if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'screen-saver')
+  if (!win.isFocused()) {
+    win.moveTop()
+    win.focus()
+  }
+}
+
+function leaveExamMode() {
+  examMode = false
+  globalShortcut.unregisterAll()
+  if (!win || win.isDestroyed() || WINDOWED) return
+  win.setAlwaysOnTop(false)
+  win.setContentProtection(false)
+  win.setMinimizable(true)
+  if (win.isKiosk()) win.setKiosk(false)
+  if (win.isFullScreen() !== dashboardMode) win.setFullScreen(dashboardMode)
 }
 
 function createWindow() {
@@ -153,14 +178,14 @@ function createWindow() {
     backgroundColor: '#ffffff',
     title: 'Plato',
     icon: join(__dirname, '../renderer/brand/icon.png'),
-    frame: WINDOWED,
-    kiosk: !WINDOWED,
-    fullscreen: !WINDOWED,
-    alwaysOnTop: !WINDOWED,
-    minimizable: WINDOWED,
-    maximizable: WINDOWED,
-    resizable: WINDOWED,
-    skipTaskbar: !WINDOWED,
+    frame: true,
+    kiosk: false,
+    fullscreen: false,
+    alwaysOnTop: false,
+    minimizable: true,
+    maximizable: true,
+    resizable: true,
+    skipTaskbar: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -174,9 +199,7 @@ function createWindow() {
   })
 
   win.removeMenu()
-  if (!WINDOWED) win.setAlwaysOnTop(true, 'screen-saver')
-  // Blocks screenshots / screen recording of the exam window (Windows & macOS).
-  win.setContentProtection(true)
+  // Screenshot protection is enabled only after the student enters the secure assessment flow.
 
   // Fit the three exam columns in the available logical pixels on scaled displays.
   const fitContent = () => {
@@ -189,29 +212,29 @@ function createWindow() {
     fitContent()
     win?.show()
     win?.focus()
-    for (const delay of [50, 300, 1000]) setTimeout(enforceFullScreen, delay)
   })
-  const fullScreenWatch = setInterval(enforceFullScreen, 1500)
-  win.on('closed', () => clearInterval(fullScreenWatch))
+  const watch = setInterval(recoverWindow, 400)
+  win.on('closed', () => clearInterval(watch))
   const notifyFullScreen = () => win?.webContents.send('plato:fullscreen-changed', win.isFullScreen())
   win.on('enter-full-screen', notifyFullScreen)
-
-  // The only way out is the in-app Exit button (which calls plato:quit).
   win.on('close', (e) => {
     if (!allowQuit) e.preventDefault()
   })
 
-  win.on('blur', () => {
-    if (allowQuit) return
-    win?.webContents.send('plato:focus-lost')
-    setTimeout(refocus, 120)
-  })
-  win.on('minimize', () => setTimeout(refocus, 50))
+  const interrupted = () => {
+    if (allowQuit || WINDOWED) return
+    if (examMode && activeSession) win?.webContents.send('plato:focus-lost')
+    setTimeout(recoverWindow, 80)
+  }
+  win.on('blur', interrupted)
+  win.on('minimize', interrupted)
+  win.on('hide', interrupted)
   win.on('leave-full-screen', () => {
     notifyFullScreen()
-    setTimeout(refocus, 50)
+    interrupted()
   })
-  win.on('hide', () => setTimeout(refocus, 50))
+  win.on('focus', () => setImmediate(recoverWindow))
+  win.on('restore', () => setImmediate(recoverWindow))
 
   const wc = win.webContents
   wc.on('before-input-event', (event, input) => {
@@ -223,6 +246,7 @@ function createWindow() {
       return
     }
     if (!app.isPackaged && WINDOWED && input.control && input.shift && input.key.toUpperCase() === 'I') return
+    if (!examMode) return
     const combo = blockedShortcut(input)
     if (combo) {
       event.preventDefault()
@@ -241,6 +265,8 @@ function createWindow() {
       store.end(activeSession.examId, activeSession.candidateId, { status: 'exited', reason: 'Application crashed' })
       activeSession = null
     }
+    dashboardMode = false
+    leaveExamMode()
     wc.reload()
   })
 
@@ -285,8 +311,39 @@ function registerIpc() {
       }))
   })
 
+  ipcMain.handle('plato:dashboard-mode', (e, enabled: boolean) => {
+    if (!fromMain(e) || WINDOWED || examMode) return false
+    dashboardMode = enabled
+    if (enabled) {
+      win?.setKiosk(false)
+      if (!win?.isFullScreen()) win?.setFullScreen(true)
+      win?.focus()
+    } else if (win?.isFullScreen()) {
+      win.setFullScreen(false)
+    }
+    return true
+  })
+
+  ipcMain.handle('plato:exam-mode', (e, enabled: boolean) => {
+    if (!fromMain(e) || typeof enabled !== 'boolean' || activeSession) return false
+    if (!enabled) leaveExamMode()
+    else if (!examMode) {
+      examMode = true
+      if (!WINDOWED) {
+        win?.setContentProtection(true)
+        win?.setMinimizable(false)
+        win?.setAlwaysOnTop(true, 'screen-saver')
+        registerGlobalShortcuts()
+        recoverWindow()
+      }
+    }
+    return true
+  })
+  ipcMain.handle('plato:exam-ready', e => fromMain(e) && examWindowReady())
+
   ipcMain.handle('plato:session-start', (e, record: SessionRecord) => {
     if (!fromMain(e)) return { ok: false, error: 'Forbidden' }
+    if (activeSession || !examWindowReady()) return { ok: false, error: 'Return to fullscreen before starting.' }
     if (store.tampered) return { ok: false, error: 'Session store integrity check failed.' }
     if (store.get(record.examId, record.candidateId)) {
       return { ok: false, error: 'This candidate has already attempted this assessment.' }
@@ -298,10 +355,12 @@ function registerIpc() {
   })
 
   ipcMain.handle('plato:session-end', (e, payload: EndSessionPayload) => {
-    if (!fromMain(e)) return { ok: false }
+    if (!fromMain(e) || !activeSession || payload.examId !== activeSession.examId ||
+        payload.candidateId !== activeSession.candidateId) return { ok: false }
     store.end(payload.examId, payload.candidateId, { status: payload.status, reason: payload.reason })
     const resultPath = payload.result ? store.saveResult(payload.result) : undefined
     activeSession = null
+    leaveExamMode()
     if (sleepBlocker !== null) {
       powerSaveBlocker.stop(sleepBlocker)
       sleepBlocker = null
@@ -351,6 +410,8 @@ app.whenReady().then(async () => {
   })
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'fullscreen')
 
+  if (app.isPackaged && process.platform === 'linux') app.setAsDefaultProtocolClient('plato-exam')
+
   if (process.platform === 'darwin') {
     await systemPreferences.askForMediaAccess('camera').catch(() => false)
     await systemPreferences.askForMediaAccess('microphone').catch(() => false)
@@ -360,7 +421,7 @@ app.whenReady().then(async () => {
   registerIpc()
   registerDesktop(e => e.sender === win?.webContents, () => !!activeSession)
   createWindow()
-  if (!WINDOWED) registerGlobalShortcuts()
+  // Sign-in and exam selection stay in an ordinary desktop window.
 
   devices.onChange((report) => win?.webContents.send('plato:devices-changed', report))
   devices.start()
@@ -370,7 +431,13 @@ app.whenReady().then(async () => {
   screen.on('display-removed', notifyDisplays)
 })
 
-app.on('second-instance', () => refocus())
+app.on('second-instance', () => {
+  if (!win || win.isDestroyed()) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  recoverWindow()
+})
 
 app.on('before-quit', (e) => {
   if (!allowQuit) {

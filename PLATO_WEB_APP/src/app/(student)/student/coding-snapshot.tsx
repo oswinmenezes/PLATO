@@ -28,7 +28,7 @@ export function CodingSnapshot({ profiles }: { profiles: CodingProfile[] }) {
 function PlatformTile({ platform, profile }: { platform: Platform; profile: CodingProfile | null }) {
   const site = SITES[platform];
   const Icon = platform === "leetcode" ? CodeXmlIcon : GitCommitHorizontalIcon;
-  const ready = profile?.verifiedAt && profile.stats;
+  const ready = profile?.stats;
 
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-4">
@@ -36,7 +36,7 @@ function PlatformTile({ platform, profile }: { platform: Platform; profile: Codi
         <h3 className="flex items-center gap-2 font-medium">
           <Icon className="size-5 text-primary" />
           {site.name}
-          {ready && (
+          {profile?.testMode ? <span className="text-xs text-muted-foreground">Test account</span> : profile?.verifiedAt && (
             <PlainIconBadge label={`${site.name} account verified`}>
               <VerifiedTick />
             </PlainIconBadge>
@@ -58,13 +58,13 @@ function PlatformTile({ platform, profile }: { platform: Platform; profile: Codi
       {!ready ? (
         <div className="flex flex-1 flex-col justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            {profile
+            {profile?.testMode ? "Refresh this test account from your profile." : profile
               ? "Verify this account to show your activity here."
               : `Link your ${site.name} account to track practice on your dashboard.`}
           </p>
           <Button asChild variant="outline" size="sm" className="w-fit">
             <Link href="/student/profile">
-              {profile ? "Finish verification" : "Link account"}
+              {profile?.testMode ? "Manage account" : profile ? "Finish verification" : "Link account"}
               <ArrowUpRightIcon />
             </Link>
           </Button>

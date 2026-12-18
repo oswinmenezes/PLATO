@@ -15,7 +15,20 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) {
+      if (searchParams.get("desktop") === "1") {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          const target = new URL("plato-exam://oauth/callback");
+          target.hash = new URLSearchParams({
+            access_token: data.session.access_token,
+            refresh_token: data.session.refresh_token,
+          }).toString();
+          return NextResponse.redirect(target);
+        }
+      }
+      return NextResponse.redirect(new URL(next, origin));
+    }
   }
 
   const login = new URL(AUTH_ROUTES.login, origin);

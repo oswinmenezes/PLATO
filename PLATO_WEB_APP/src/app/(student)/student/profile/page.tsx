@@ -21,7 +21,7 @@ import { DocumentUpload } from "./document-upload";
 import { ResumeUpload } from "../../_components/resume-upload";
 import { JoinCodeForm } from "./join-code-form";
 import { LeaderboardPrivacy } from "./leaderboard-privacy";
-import { getCodingProfiles } from "@/modules/student/coding-profiles";
+import { getCodingProfiles, codingTestMode } from "@/modules/student/coding-profiles";
 import { CodingProfiles } from "./coding-profiles";
 import { TargetsCard } from "./targets-card";
 
@@ -38,10 +38,11 @@ const initials = (name: string | null) =>
 export default async function ProfilePage() {
   const viewer = await requireStudent();
   const supabase = await createClient();
+  const testMode = await codingTestMode(supabase);
   const [overview, onBoards, coding, summary, recruitment] = await Promise.all([
     getStudentOverview(supabase, viewer.userId),
     getLeaderboardVisibility(supabase, viewer.userId),
-    getCodingProfiles(supabase, viewer.userId),
+    getCodingProfiles(supabase, viewer.userId, testMode),
     getXpSummary(supabase),
     supabase.rpc("recruitment_visibility", {}),
   ]);
@@ -57,7 +58,9 @@ export default async function ProfilePage() {
         <CardHeader>
           <CardTitle>Coding activity</CardTitle>
           <CardDescription>
-            Verify each account with a code in your bio to sync coding activity, stats and projects.
+            {testMode
+              ? "Testing is enabled. Save a public username to sync stats without a bio code. Test accounts are private and unverified."
+              : "Verify each account with a code in your bio to sync coding activity, stats and projects."}
           </CardDescription>
         </CardHeader>
         <CardContent>

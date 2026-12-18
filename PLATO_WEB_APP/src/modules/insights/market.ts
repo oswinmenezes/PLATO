@@ -126,7 +126,7 @@ export type PlatoRankInsights = {
   sample: boolean;
   topN: number;
   bands: { label: string; count: number }[];
-  colleges: { college: string; top100: number; top500: number; top1000: number; total: number }[];
+  colleges: { college: string; top3: number; top5: number; top8: number; total: number }[];
 };
 
 export type RoleSkillGap = {

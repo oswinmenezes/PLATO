@@ -110,8 +110,8 @@ export const VIOLATION_COPY: Record<ViolationType, { title: string; message: str
   },
   focus_lost: {
     title: 'Assessment window lost focus',
-    message: 'You attempted to switch away from the assessment window.',
-    action: 'Switching windows is not permitted. This incident has been recorded.'
+    message: 'Plato lost focus or left fullscreen.',
+    action: 'Return to Plato in fullscreen to resume. This incident has been recorded.'
   },
   external_device: {
     title: 'External device connected',

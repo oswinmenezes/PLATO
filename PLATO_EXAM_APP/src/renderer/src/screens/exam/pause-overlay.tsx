@@ -45,6 +45,24 @@ export function PauseOverlay({
   // Ack-type incidents (voice, noise, focus) can only be dismissed when every
   // self-resolving condition has also cleared.
   const ackable = incidents.every((i) => i.requiresAck)
+  const needsFocus = incidents.some(i => i.type === 'focus_lost')
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (!needsFocus) return
+    let live = true
+    const update = async () => {
+      const restored = await window.plato.examWindowReady().catch(() => false)
+      if (live) setReady(restored)
+    }
+    void update()
+    const timer = setInterval(update, 400)
+    return () => { live = false; clearInterval(timer) }
+  }, [needsFocus])
+  const canResume = incidents.every(i => i.canResume) && (!needsFocus || ready)
+  async function resume() {
+    if (!canResume || !await window.plato.examWindowReady().catch(() => false)) return
+    incidents.forEach(i => onAcknowledge(i.type))
+  }
 
   return (
     <div className="absolute inset-0 z-30 grid place-items-center bg-background/90 p-8 backdrop-blur-2xl animate-in fade-in-0">
@@ -106,15 +124,15 @@ export function PauseOverlay({
             variant="secondary"
             size="lg"
             className="mt-6 w-full"
-            disabled={!primary.canResume}
-            onClick={() => incidents.forEach((i) => onAcknowledge(i.type))}
+            disabled={!canResume}
+            onClick={() => void resume()}
           >
-            {primary.canResume ? (
+            {canResume ? (
               'I understand — resume assessment'
             ) : (
               <>
                 <Loader2 className="animate-spin" />
-                Waiting for silence…
+                {needsFocus && !ready ? 'Waiting for fullscreen and focus…' : 'Waiting for silence…'}
               </>
             )}
           </Button>

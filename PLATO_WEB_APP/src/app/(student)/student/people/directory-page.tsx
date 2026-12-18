@@ -29,7 +29,12 @@ async function DirectoryContents({ staff }: { staff: boolean }) {
             : "Search student profiles by name to explore coding activity, projects and PLATO achievements."
         }
       />
-      {initial ? (
+      {viewer.accountType === "company_staff" && initial?.people.length === 0 ? (
+        <p role="status" className="rounded-xl border p-5 text-sm text-muted-foreground">
+          No students have opted in yet. Students can enable “Make me discoverable to recruiters” under My
+          profile. Their profiles will then appear here and in Talent analytics.
+        </p>
+      ) : initial ? (
         <PeopleBrowser initial={initial} canFollow={viewer.accountType === "student"} />
       ) : (
         <p role="alert">The student directory is unavailable. Please try again later.</p>

@@ -2,13 +2,12 @@ import { BriefcaseIcon, Building2Icon, FileTextIcon, GraduationCapIcon, UsersIco
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/dashboard-shell";
-import { OrgMarketSection } from "@/components/market-insights";
+import { CodingSetting } from "./coding-setting";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePlatformAdmin } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { listCompanyRequests } from "@/modules/company/service";
 import { countUsers } from "@/modules/identity/service";
-import { getOrgMarketInsights } from "@/modules/insights/service";
 import { listOrganizationRequests } from "@/modules/org/service";
 import { listDocumentsForReview } from "@/modules/student/service";
 
@@ -18,12 +17,12 @@ export default async function AdminOverview() {
   // Pages render in parallel with layouts, so each page checks access too.
   await requirePlatformAdmin();
   const supabase = await createClient();
-  const [orgs, companies, documents, users, market] = await Promise.all([
+  const [orgs, companies, documents, users, setting] = await Promise.all([
     listOrganizationRequests(supabase),
     listCompanyRequests(supabase),
     listDocumentsForReview(supabase),
     countUsers(supabase),
-    getOrgMarketInsights("platform"),
+    supabase.rpc("coding_test_mode", {}),
   ]);
   const totals: { title: string; count: number | null; icon: LucideIcon }[] = [
     { title: "Total users", count: users, icon: UsersIcon },
@@ -67,7 +66,7 @@ export default async function AdminOverview() {
         ))}
       </div>
 
-      <OrgMarketSection data={market} />
+      <CodingSetting enabled={setting.data} />
     </>
   );
 }

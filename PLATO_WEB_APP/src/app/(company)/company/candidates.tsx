@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Bookmark, Check, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
@@ -6,22 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableRow, TableCell, TableHead, TableHeader } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { fmt, roles, skills, stages, type Candidate } from "./talent";
 import { ProfileCardDialog } from "@/components/student-profile-dialog";
 import { saveTalent } from "./talent-actions";
 
-export const PreviewSave = createContext<((id: string, saved: boolean) => void) | null>(null);
-
 function Save({ s }: { s: Candidate }) {
-  const previewSave = useContext(PreviewSave);
   const [pending, start] = useTransition();
   return (
     <Button
@@ -32,10 +21,7 @@ function Save({ s }: { s: Candidate }) {
       disabled={pending}
       onClick={() =>
         start(async () => {
-          if (previewSave) {
-            previewSave(s.id, !s.saved);
-            toast.success(s.saved ? "Removed from sample shortlist." : "Added to sample shortlist.");
-          } else if (await saveTalent(s.id, !s.saved))
+          if (await saveTalent(s.id, !s.saved))
             toast.success(s.saved ? "Removed from shortlist." : "Added to shortlist.");
           else toast.error("Could not update shortlist. Refresh and try again.");
         })
@@ -61,7 +47,6 @@ function Badges({ s }: { s: Candidate }) {
   );
 }
 function Profile({ s }: { s: Candidate }) {
-  const preview = useContext(PreviewSave);
   const [open, setOpen] = useState(false);
   const metrics = [
     ["PLATO rank", s.rank ? "#" + fmt(s.rank) : "—"],
@@ -69,13 +54,12 @@ function Profile({ s }: { s: Candidate }) {
     ["Industry match", fmt(s.match, "%")],
     ["LeetCode solved", fmt(s.leetcode)],
     ["GitHub contributions", fmt(s.github)],
-    ["Assessment", fmt(s.assessment, "%")],
+    ["Topic checks", fmt(s.assessment, "%")],
     ["Mock score", fmt(s.mock)],
     ...skills.map((name, i) => [name, fmt(s.skills[i], "%")]),
   ];
   const details = (
     <div className="grid gap-3">
-      {" "}
       <dl className="grid gap-2 text-sm">
         {metrics.map(([k, v]) => (
           <div className="flex justify-between border-b pb-1" key={k}>
@@ -88,60 +72,35 @@ function Profile({ s }: { s: Candidate }) {
       <Badges s={s} />
     </div>
   );
-  if (!preview)
-    return (
-      <>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-          View profile
-        </Button>
-        <ProfileCardDialog userId={open ? s.id : null} onClose={() => setOpen(false)}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>
-              {[
-                s.college,
-                roles.find(([id]) => id === s.role)?.[1],
-                stages[s.stage],
-                s.match === null ? null : fmt(s.match, "%") + " match",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-            <Save s={s} />
-          </div>
-          <details>
-            <summary className="cursor-pointer text-sm font-medium">Recruitment scores</summary>
-            {details}
-          </details>
-        </ProfileCardDialog>
-      </>
-    );
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button size="sm" variant="ghost">
-          View profile
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {s.name}
-            {" · Sample profile"}
-          </DialogTitle>
-          <DialogDescription>
-            {[s.college, roles.find(([id]) => id === s.role)?.[1], stages[s.stage]]
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        View profile
+      </Button>
+      <ProfileCardDialog userId={open ? s.id : null} onClose={() => setOpen(false)}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {[
+              s.college,
+              roles.find(([id]) => id === s.role)?.[1],
+              stages[s.stage],
+              s.match === null ? null : fmt(s.match, "%") + " match",
+            ]
               .filter(Boolean)
               .join(" · ")}
-          </DialogDescription>
-        </DialogHeader>
-        {details}
-        <Save s={s} />
-      </DialogContent>
-    </Dialog>
+          </span>
+          <Save s={s} />
+        </div>
+        <details>
+          <summary className="cursor-pointer text-sm font-medium">Recruitment scores</summary>
+          {s.synthetic && <p>Includes synthetic practice data.</p>}
+          {details}
+        </details>
+      </ProfileCardDialog>
+    </>
   );
 }
 export function Candidates({ rows, shortlist }: { rows: Candidate[]; shortlist: boolean }) {
-  const preview = useContext(PreviewSave);
   const [search, setSearch] = useState(""),
     [stage, setStage] = useState(""),
     [page, setPage] = useState(0);
@@ -159,11 +118,6 @@ export function Candidates({ rows, shortlist }: { rows: Candidate[]; shortlist: 
         <h2 className="text-lg font-semibold tracking-tight">
           {shortlist ? "Saved students" : "Top candidates"}{" "}
           <span className="text-sm font-normal text-muted-foreground">({fmt(results.length)})</span>
-          {preview && (
-            <Badge variant="secondary" className="ml-2">
-              Sample data
-            </Badge>
-          )}
         </h2>
         <div className="flex min-w-0 flex-wrap gap-2">
           <label className="relative min-w-0">
@@ -228,7 +182,14 @@ export function Candidates({ rows, shortlist }: { rows: Candidate[]; shortlist: 
               {results.slice(current * 10, current * 10 + 10).map((s) => (
                 <TableRow key={s.id} className="*:px-4 *:py-3">
                   <TableCell>
-                    <strong className="font-medium">{s.name}</strong>
+                    <strong className="font-medium">
+                      {s.name}
+                      {s.synthetic && (
+                        <Badge variant="secondary" className="ml-2">
+                          Practice data
+                        </Badge>
+                      )}
+                    </strong>
                     <div className="text-xs text-muted-foreground">{s.college ?? "Unaffiliated"}</div>
                     <div className="mt-2 flex gap-1 lg:hidden">
                       <Profile s={s} />

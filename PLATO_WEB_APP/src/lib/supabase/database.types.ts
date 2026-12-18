@@ -1887,6 +1887,8 @@ export type Database = {
       clear_study_plan_day: { Args: { p_plan_id: string; p_day: string }; Returns: Json }
       refresh_study_plans: { Args: never; Returns: undefined }
       reset_voice_interview_limit: { Args: never; Returns: undefined }
+      coding_test_mode: { Args: { p_enabled?: boolean }; Returns: boolean }
+      dashboard_insights: { Args: { p_org?: string }; Returns: Json }
       discover_students: { Args: { p_query?: string; p_user?: string; p_offset?: number }; Returns: Json }
       company_talent: { Args: { p_company: string }; Returns: Json }
       save_industry_targets: { Args: { p_company: string; p_targets: Json }; Returns: undefined }

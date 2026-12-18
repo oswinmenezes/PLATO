@@ -176,16 +176,6 @@
   --sidebar-ring: #f5f5f5;
 }
 
-/* Both supplied JPEGs have black backgrounds. The white artwork defines the silhouette. */
-.plato-mark {
-  background: url("/brand/light_theme.jpeg") center / contain no-repeat;
-  mask: url("/brand/dark_theme.jpeg") center / contain no-repeat luminance;
-}
-
-.dark .plato-mark {
-  background-image: url("/brand/dark_theme.jpeg");
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

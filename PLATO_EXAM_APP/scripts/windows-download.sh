@@ -12,9 +12,10 @@ node scripts/windows-icon.cjs release/windows/win-unpacked/Plato.exe build/icon.
 mkdir -p release/nsis-tools
 printf '%s\n' '#!/bin/sh' 'exec node scripts/extract-uninstaller.cjs "$@"' > release/nsis-tools/wine
 chmod +x release/nsis-tools/wine
+installer_dir=$(mktemp -d release/installer.XXXXXXXX)
 PATH="$PWD/release/nsis-tools:$PATH" "$builder" --win nsis --x64 --prepackaged release/windows/win-unpacked --publish never \
   -c.win.signExecutable=false -c.nsis.oneClick=true \
   -c.nsis.allowToChangeInstallationDirectory=false -c.nsis.artifactName=plato-local-win32-x64.exe \
-  -c.directories.output=release/installer
+  -c.directories.output="$installer_dir"
 mkdir -p ../PLATO_WEB_APP/public/downloads
-cp release/installer/plato-local-win32-x64.exe ../PLATO_WEB_APP/public/downloads/
+cp "$installer_dir/plato-local-win32-x64.exe" ../PLATO_WEB_APP/public/downloads/

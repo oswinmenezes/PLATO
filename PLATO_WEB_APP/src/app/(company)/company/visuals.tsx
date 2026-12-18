@@ -132,7 +132,7 @@ function Distribution({ rows }: { rows: Candidate[] }) {
   );
 }
 function Ranking({ groups, high = false }: { groups: College[]; high?: boolean }) {
-  const [index, setIndex] = useState(2);
+  const [index, setIndex] = useState(0);
   const data = groups
     .map((g) => ({ name: g.name, value: high ? g.top[index] : g.performance }))
     .filter((d) => d.value !== null)
@@ -154,7 +154,7 @@ function Ranking({ groups, high = false }: { groups: College[]; high?: boolean }
             value={index}
             onChange={(e) => setIndex(+e.target.value)}
           >
-            {["100", "500", "1,000"].map((n, i) => (
+            {[3, 5, 8].map((n, i) => (
               <option key={n} value={i}>
                 Top {n}
               </option>
@@ -461,7 +461,7 @@ export function Readiness({ rows, groups, role }: Props & { role: string }) {
     </div>
   );
 }
-function skillData(rows: Candidate[], targets: number[]) {
+function skillData(rows: Pick<Candidate, "skills">[], targets: number[]) {
   return skills.map((name, i) => ({
     name,
     axis: ["DSA", "Dev", "Aptitude", "Tech", "Comm.", "Logic"][i],
@@ -473,7 +473,7 @@ function SkillRadar({ data }: { data: ReturnType<typeof skillData> }) {
   return (
     <Panel
       title="Skills vs. industry requirements"
-      note="Average measured proficiency vs. company targets (%)"
+      note="Average proficiency vs. company targets (%)"
     >
       {data.every((d) => d.current !== null) ? (
         <ResponsiveContainer height={305}>
@@ -517,7 +517,7 @@ function SkillRadar({ data }: { data: ReturnType<typeof skillData> }) {
     </Panel>
   );
 }
-export function SkillCharts({ rows, targets }: Pick<Props, "rows"> & { targets: number[] }) {
+export function SkillCharts({ rows, targets }: { rows: Pick<Candidate, "skills">[]; targets: number[] }) {
   const data = skillData(rows, targets);
   const legend = <Legend iconType="circle" iconSize={9} />;
   const tooltip = <Tooltip {...tip} labelFormatter={(_, items) => items[0]?.payload?.name} />;

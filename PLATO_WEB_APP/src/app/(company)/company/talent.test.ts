@@ -7,7 +7,7 @@ const s: Student = {
   college: "College",
   collegeId: "org",
   role: null,
-  rank: 500,
+  rank: 5,
   leetcode: null,
   github: null,
   assessment: 80,

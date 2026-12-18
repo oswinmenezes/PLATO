@@ -52,3 +52,5 @@ supabase/.branches
 /public/downloads/plato-local-*.zip
 /public/downloads/plato-local-linux-x64.sh
 /public/downloads/plato-local-win32-x64.exe
+
+/public/downloads/plato-linux-x64.deb
