@@ -410,8 +410,6 @@ app.whenReady().then(async () => {
   })
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'fullscreen')
 
-  if (app.isPackaged && process.platform === 'linux') app.setAsDefaultProtocolClient('plato-exam')
-
   if (process.platform === 'darwin') {
     await systemPreferences.askForMediaAccess('camera').catch(() => false)
     await systemPreferences.askForMediaAccess('microphone').catch(() => false)

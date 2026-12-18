@@ -79,6 +79,8 @@ function account(op: string, payload?: object) {
 }
 
 export function registerDesktop(trusted: (e: IpcMainInvokeEvent) => boolean, active: () => boolean) {
+  // Linux installers register the actual .desktop file. Electron's default
+  // desktop name can differ and would replace the working URL handler.
   if (app.isPackaged && process.platform !== 'linux') app.setAsDefaultProtocolClient('plato-exam')
   ipcMain.handle('desktop:account', async (e, op: string, payload?: object) => {
     if (!trusted(e) || active() || !['login', 'logout', 'list', 'register', 'oauth', 'google'].includes(op))

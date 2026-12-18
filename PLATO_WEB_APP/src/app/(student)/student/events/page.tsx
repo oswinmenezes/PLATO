@@ -18,10 +18,10 @@ export default async function EventsPage() {
         <div className="max-w-2xl space-y-1.5">
           <h2 id="desktop-assessments-title" className="text-lg font-semibold tracking-tight">Desktop assessments</h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            Some assessments run in the Plato desktop app for secure, proctored testing. Download and install Plato before your assessment, then sign in to view your exams and attend an ongoing test.
+            Install Plato once before your proctored assessment. When your registered test goes live, select <strong>Enter test</strong> and allow your browser to open Plato. The test instructions will open in fullscreen.
           </p>
         </div>
-        <div className="shrink-0"><TestAppDownload /></div>
+        <TestAppDownload />
       </section>
       <PageHeader
         title="Events"

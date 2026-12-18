@@ -249,6 +249,9 @@ export default function App() {
       toast.error('This link belongs to a different student. Sign out before switching accounts.')
       return
     }
+    // A web launch skips the dashboard. Show the rules fullscreen, keeping
+    // kiosk restrictions and monitoring behind the existing consent step.
+    if (!id) void window.plato.setDashboardMode(true)
     setCandidate(info.candidate)
     setResult(null)
     setExitOpen(false)
@@ -355,7 +358,10 @@ export default function App() {
   const toDashboard = () => {
     void window.plato.setExamMode(false)
     if (student) void window.plato.setDashboardMode(true)
-    if (exam?.remote && !student) setCandidate(null)
+    if (exam?.remote && !student) {
+      void window.plato.setDashboardMode(false)
+      setCandidate(null)
+    }
     setExam(null)
     setLock(null)
     setResult(null)

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { launchAction } from "../actions";
@@ -7,7 +8,7 @@ import { launchAction } from "../actions";
 export function Launch({ id, starts, ends }: { id: string; starts: string; ends: string }) {
   const [pending, run] = useTransition();
   const [error, setError] = useState("");
-  const [opening, setOpening] = useState(false);
+  const [launchUrl, setLaunchUrl] = useState("");
   const [phase, setPhase] = useState<"waiting" | "live" | "closed">("waiting");
 
   useEffect(() => {
@@ -23,12 +24,13 @@ export function Launch({ id, starts, ends }: { id: string; starts: string; ends:
   function enter() {
     run(async () => {
       setError("");
-      setOpening(false);
+      setLaunchUrl("");
       try {
         const result = await launchAction(id);
         if (!result.url) return setError(result.error || "Unable to launch.");
+        // Some browsers require a fresh click after the server issues the ticket.
+        setLaunchUrl(result.url);
         window.location.assign(result.url);
-        setOpening(true);
       } catch {
         setError("Could not connect. Please try again.");
       }
@@ -51,9 +53,11 @@ export function Launch({ id, starts, ends }: { id: string; starts: string; ends:
           {error}
         </p>
       )}
-      {opening && (
+      {launchUrl && phase === "live" && (
         <p role="status" className="max-w-xs text-muted-foreground">
-          Allow your browser to open Plato, or open the installed app and sign in.
+          Allow your browser to open Plato. If nothing happens,{" "}
+          <a className="underline" href={launchUrl}>open Plato Exam</a> or{" "}
+          <Link className="underline" href="/student/events#setup">install it first</Link>.
         </p>
       )}
     </div>

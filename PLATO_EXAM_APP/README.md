@@ -30,7 +30,9 @@ For a local demo, select **Try a practice demo**, enter a name and candidate ID 
 2. For local development, run the website on http://localhost:3000. Run `npm run download:local`
    in this directory on Linux x64 to build the development download for the student Events page.
    Select **Download Plato** and run `sh ~/Downloads/plato-local-linux-x64.sh` once.
-   Open Plato Exam from the applications menu for future exams.
+   The installer adds Plato Exam to your applications menu and registers `plato-exam://` links.
+   Keep the local **web server** running. You do not need a desktop development server or
+   a second terminal to launch an installed exam.
 3. For distribution, export `PLATO_SITE_URL` pointing to the HTTPS website before running a packaging
    command. The app pins requests to this origin. Host the connected packages and configure
    `PLATO_WINDOWS_URL`, `PLATO_LINUX_URL` and/or `PLATO_MAC_URL` on the web server.
@@ -38,7 +40,7 @@ For a local demo, select **Try a practice demo**, enter a name and candidate ID 
 4. Publish an MCQ assessment with questions in Company or Organization → Events. Choose a registration
    deadline, scheduled window and submission policy. Register a student before registration closes.
    At the scheduled start, open the event from the student dashboard and choose **Enter test**.
-   The browser may ask to open Plato. The app redeems a five-minute single-use link and opens the rules for the registered student. No second login or manual code is needed.
+   Allow the browser to open Plato. The app redeems a five-minute single-use link and opens the rules in fullscreen for the registered student. No second login or manual code is needed.
 5. The student reads the rules and accepts monitoring, completes system checks and enrolls their face.
    The app then starts the attempt and receives questions without the answer key. Face matching uses
    the local check-in sample. The server trusts the app to perform these checks.

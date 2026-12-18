@@ -22,6 +22,7 @@ export function installerFor(builds: Builds, agent: string, architecture?: strin
 
 export function DownloadButton({ builds }: { builds: Builds }) {
   const [choosing, setChoosing] = useState(false);
+  const [showLinuxSetup, setShowLinuxSetup] = useState(false);
 
   async function download() {
     const hints = (navigator as Navigator & { userAgentData?: Hints }).userAgentData;
@@ -40,9 +41,7 @@ export function DownloadButton({ builds }: { builds: Builds }) {
     link.href = url;
     link.download = "";
     link.click();
-    if (url.endsWith("plato-local-linux-x64.sh")) {
-      toast("After downloading, run sh ~/Downloads/plato-local-linux-x64.sh to install or update Plato Exam.", { duration: 9000 });
-    }
+    setShowLinuxSetup(url.endsWith("plato-local-linux-x64.sh"));
   }
 
   if (choosing) {
@@ -55,5 +54,16 @@ export function DownloadButton({ builds }: { builds: Builds }) {
     );
   }
 
-  return <Button id="setup" className="scroll-mt-20" type="button" onClick={download}><DownloadIcon />Download Plato</Button>;
+  return (
+    <div className="max-w-xs space-y-2">
+      <Button id="setup" className="scroll-mt-20" type="button" onClick={download}><DownloadIcon />Download Plato</Button>
+      {showLinuxSetup && (
+        <div role="status" className="space-y-2 text-sm text-muted-foreground">
+          <p>When the download finishes, run this once in a terminal to install or update Plato Exam.</p>
+          <code className="block rounded bg-muted p-2 text-xs break-all select-all">sh ~/Downloads/plato-local-linux-x64.sh</code>
+          <p>Use the saved filename if it differs. Then select <strong>Enter test</strong> and allow your browser to open Plato.</p>
+        </div>
+      )}
+    </div>
+  );
 }
