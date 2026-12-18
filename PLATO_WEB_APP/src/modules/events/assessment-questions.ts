@@ -33,34 +33,31 @@ function validate(questions: unknown): Result {
 
 function readText(text: string): Result {
   const source = text.replace(/\r/g, "\n");
-  const markers = [...source.matchAll(/(?:\bQ(?:uestion)?\s*\d+[.):]?|^[ \t]*\d+[.)])\s+/gim)];
-  if (!markers.length) {
+  const answerMarkers = [...source.matchAll(/(?:^|\s)Answer\s*[:-]\s*\(?([A-D])\b/gi)];
+  if (!answerMarkers.length) {
     return {
       questions: [],
-      error:
-        "No numbered questions found. Use a text PDF starting each question with Q1., Q2., and so on, or enter questions manually.",
+      error: "No answer keys found. Add “Answer: B” after each question’s options.",
     };
   }
   const questions: EventQuestion[] = [];
-  for (const [i, marker] of markers.entries()) {
-    const block = source.slice(marker.index + marker[0].length, markers[i + 1]?.index).trim();
-    const answers = [...block.matchAll(/(?:^|\s)Answer\s*[:-]\s*\(?([A-D])\b/gi)];
-    const answer = answers[0];
-    const body = block.slice(0, answer?.index);
-    // Prefer A) or (A) so a prompt ending with "A." isn't treated as an option.
-    const labels = /(?:^|\s)\(?A\)/i.test(body)
-      ? [...body.matchAll(/(?:^|\s)\(?([A-D])\)/gi)]
-      : [...body.matchAll(/(?:^|\s)([A-D])[.:]/gi)];
-    const correctIndex = labels.findIndex((label) => label[1].toUpperCase() === answer?.[1].toUpperCase());
+  let start = 0;
+  for (const [i, answer] of answerMarkers.entries()) {
+    const body = source.slice(start, answer.index + answer[0].length - answer[0].length + answer[0].search(/Answer/i)).trim();
+    start = answer.index + answer[0].length;
+    const promptBody = body.replace(/^\s*(?:(?:Question\s*)?Q?\d+[.):]?\s*)/i, "");
+    // Support common A), A., and A: option labels.
+    const labels = [...promptBody.matchAll(/(?:^|\s)\(?([A-D])[).:]/gi)];
+    const correctIndex = labels.findIndex((label) => label[1].toUpperCase() === answer[1].toUpperCase());
     // Never guess the answer key or silently publish a subset of the PDF.
-    if (answers.length !== 1 || correctIndex < 0 || labels.some((label, j) => label[1].toUpperCase() !== "ABCD"[j])) {
+    if (correctIndex < 0 || labels.length < 2 || labels.some((label, j) => label[1].toUpperCase() !== "ABCD"[j])) {
       return {
         questions: [],
         error: `Check PDF question ${i + 1}. Label options A), B), etc. and include the correct letter, for example “Answer: B”.`,
       };
     }
-    const prompt = body.slice(0, labels[0].index).trim();
-    const options = labels.map((label, j) => body.slice(label.index + label[0].length, labels[j + 1]?.index).trim());
+    const prompt = promptBody.slice(0, labels[0].index).trim();
+    const options = labels.map((label, j) => promptBody.slice(label.index + label[0].length, labels[j + 1]?.index).trim());
     questions.push({ prompt, options, correctIndex });
   }
   return validate(questions);

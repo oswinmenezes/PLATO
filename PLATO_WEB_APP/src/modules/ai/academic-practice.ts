@@ -18,6 +18,7 @@ export async function generateAcademicQuiz(input: {
 }): Promise<AiResult<{subject: string; questions: GeneratedPracticeQuestion[]}>> {
   const config = geminiConfig("Academic quizzes");
   if ("error" in config) return { ok: false, message: config.error };
+  config.model = process.env.GEMINI_ACADEMIC_MODEL?.trim() || "gemini-3.8-flash";
   try {
     const client = new GoogleGenAI({ apiKey: config.key });
     const response = await client.models.generateContent({
@@ -34,7 +35,8 @@ export async function generateAcademicQuiz(input: {
     const title = raw && typeof raw === "object" && "subject" in raw ? raw.subject : null;
     const subject = typeof title === "string" ? title.trim().slice(0, 120) : "";
     return { ok: true, data: { subject: subject || "Academic quiz", questions: result.questions } };
-  } catch {
-    return { ok: false, message: "Quiz generation failed. Try again or use a shorter, unlocked PDF." };
+  } catch (error) {
+    console.error("Academic quiz generation failed", error);
+    return { ok: false, message: "Quiz generation failed. Check the PDF is readable and try again." };
   }
 }
